@@ -32,4 +32,4 @@ The interface uses high contrast, generous spacing, clearly labelled actions, la
 
 ## Phase boundaries
 
-Phase 1 defined structure and database schemas. Phase 2 established the responsive visual system and English/Hindi support. Phase 3 added server authentication, shop identity, tenant RLS, catalog seeds and audit basics. The remaining sequence is in [the development plan](development-plan.md).
+Phase 1 defined structure and database schemas. Phase 2 established the responsive visual system and English/Hindi support. Phase 3 added server authentication, shop identity, tenant RLS, catalog seeds and audit basics. Phase 4 added shop-customer administration, internal notes and responsive admin sign-in. The remaining sequence is in [the development plan](development-plan.md).

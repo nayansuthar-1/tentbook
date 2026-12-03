@@ -48,16 +48,44 @@ test('admin identity, refresh rotation, audits, catalog and two-shop RLS', { ski
     assert.equal((await request('/v1/admin/shops', 'POST', { shopName: '', ownerName: 'Owner', phone: '9876543210' }, access)).status, 400);
     assert.equal((await request('/v1/admin/shops', 'POST', { shopName: 'Bad Phone', ownerName: 'Owner', phone: '-------' }, access)).status, 400);
 
-    const createShop = (name) => request('/v1/admin/shops', 'POST', { shopName: name, ownerName: 'Owner', phone: '9876543210' }, access);
-    const first = await createShop('Shop A');
-    const second = await createShop('Shop B');
+    const suffix = randomUUID().slice(0, 8);
+    const firstName = `Shop A ${suffix}`;
+    const secondName = `Shop B ${suffix}`;
+    const createShop = (name, district) => request('/v1/admin/shops', 'POST', { shopName: name, ownerName: 'Owner', phone: '9876543210', district }, access);
+    const first = await createShop(firstName, 'Jaipur');
+    const second = await createShop(secondName, 'Jodhpur');
     assert.equal(first.status, 201);
     assert.equal(second.status, 201);
     const a = first.body.shop.id;
     const b = second.body.shop.id;
     assert.notEqual(a, b);
-    assert.equal((await request(`/v1/admin/shops/${a}`, 'GET', undefined, access)).body.shop.shopName, 'Shop A');
+    assert.equal((await request(`/v1/admin/shops/${a}`, 'GET', undefined, access)).body.shop.shopName, firstName);
     assert.equal((await request('/v1/admin/shops/not-a-uuid', 'GET', undefined, access)).status, 400);
+    const search = await request(`/v1/admin/shops?q=${encodeURIComponent(firstName)}&district=Jaipur`, 'GET', undefined, access);
+    assert.equal(search.status, 200);
+    assert.equal(search.body.total, 1);
+    assert.equal(search.body.shops[0].id, a);
+    const firstPage = await request(`/v1/admin/shops?q=${suffix}&limit=1&page=1`, 'GET', undefined, access);
+    const secondPage = await request(`/v1/admin/shops?q=${suffix}&limit=1&page=2`, 'GET', undefined, access);
+    assert.equal(firstPage.body.total, 2);
+    assert.equal(firstPage.body.shops.length, 1);
+    assert.equal(secondPage.body.shops.length, 1);
+    assert.notEqual(firstPage.body.shops[0].id, secondPage.body.shops[0].id);
+    assert.equal((await request('/v1/admin/shops?page=0', 'GET', undefined, access)).status, 400);
+    assert.equal((await request(`/v1/admin/shops?q=${encodeURIComponent(firstName)}&district=Jodhpur`, 'GET', undefined, access)).body.total, 0);
+    const edited = await request(`/v1/admin/shops/${a}`, 'PATCH', { ownerName: 'Updated Owner', town: 'Amber' }, access);
+    assert.equal(edited.status, 200);
+    assert.equal(edited.body.shop.ownerName, 'Updated Owner');
+    assert.equal(edited.body.shop.town, 'Amber');
+    assert.equal((await request(`/v1/admin/shops/${a}`, 'PATCH', {}, access)).status, 400);
+    assert.equal((await request(`/v1/admin/shops/${a}`, 'PATCH', { shopName: '' }, access)).status, 400);
+    assert.equal((await request(`/v1/admin/shops/${randomUUID()}`, 'PATCH', { town: 'Missing' }, access)).status, 404);
+    const note = await request(`/v1/admin/shops/${a}/notes`, 'POST', { note: 'Prefers a morning call', ticketStatus: 'open' }, access);
+    assert.equal(note.status, 201);
+    assert.equal(note.body.note.note, 'Prefers a morning call');
+    assert.equal((await request(`/v1/admin/shops/${a}/notes`, 'GET', undefined, access)).body.notes.length, 1);
+    assert.equal((await request(`/v1/admin/shops/${b}/notes`, 'GET', undefined, access)).body.notes.length, 0);
+    assert.equal((await request(`/v1/admin/shops/${a}/notes`, 'POST', { note: '   ' }, access)).status, 400);
 
     const supportEmail = `${randomUUID()}@example.test`;
     await pool.query("INSERT INTO admin_users (email, password_hash, role) VALUES ($1, $2, 'support_sales')", [supportEmail, await hashPassword(password)]);
@@ -65,6 +93,8 @@ test('admin identity, refresh rotation, audits, catalog and two-shop RLS', { ski
     assert.equal(support.status, 200);
     assert.equal((await request('/v1/admin/shops', 'POST', { shopName: 'Denied', ownerName: 'Owner', phone: '9876543210' }, support.body.accessToken)).status, 403);
     assert.equal((await request(`/v1/admin/shops/${a}`, 'GET', undefined, support.body.accessToken)).status, 200);
+    assert.equal((await request(`/v1/admin/shops/${a}`, 'PATCH', { town: 'Amer' }, support.body.accessToken)).status, 200);
+    assert.equal((await request(`/v1/admin/shops/${a}/notes`, 'POST', { note: 'Support follow-up' }, support.body.accessToken)).status, 201);
 
     const customerId = randomUUID();
     await withShop(pool, a, (client) => client.query(
@@ -82,6 +112,8 @@ test('admin identity, refresh rotation, audits, catalog and two-shop RLS', { ski
     assert.ok(seed.rowCount >= 12);
     const audit = await pool.query("SELECT count(*) FROM admin_audit_logs WHERE admin_user_id = $1 AND action = 'shop.create'", [adminId]);
     assert.equal(audit.rows[0].count, '2');
+    const updateAudit = await pool.query("SELECT details FROM admin_audit_logs WHERE admin_user_id = $1 AND action = 'shop.update'", [adminId]);
+    assert.deepEqual(updateAudit.rows[0].details.fields, ['ownerName', 'town']);
 
     const refresh = await request('/v1/admin/auth/refresh', 'POST', { refreshToken: login.body.refreshToken });
     assert.equal(refresh.status, 200);

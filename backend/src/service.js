@@ -20,6 +20,22 @@ const shopInput = z.object({
   address: z.string().trim().max(500).optional(),
   town: z.string().trim().max(120).optional(),
   district: z.string().trim().max(120).optional(),
+  gstin: z.string().trim().max(15).optional(),
+  upiId: z.string().trim().max(120).optional(),
+  invoiceFooter: z.string().trim().max(500).optional(),
+  invoiceTerms: z.string().trim().max(1000).optional(),
+  salesReferrer: z.string().trim().max(160).optional(),
+}).strict();
+const shopUpdateInput = shopInput.partial().refine((value) => Object.keys(value).length > 0);
+const shopListInput = z.object({
+  q: z.string().trim().max(160).default(''),
+  district: z.string().trim().max(120).default(''),
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+}).strict();
+const noteInput = z.object({
+  note: z.string().trim().min(1).max(2000),
+  ticketStatus: z.enum(['open', 'in_progress', 'resolved']).default('open'),
 }).strict();
 const idInput = z.uuid();
 const tokenHash = (value) => createHash('sha256').update(value).digest('hex');
@@ -48,7 +64,19 @@ async function issueRefresh(client, adminId) {
 function publicAdmin(row) { return { id: row.id, email: row.email, role: row.role }; }
 function publicShop(row) {
   return { id: row.id, shopName: row.shop_name, ownerName: row.owner_name, phone: row.phone,
-    address: row.address, town: row.town, district: row.district, createdAt: row.created_at };
+    address: row.address, town: row.town, district: row.district, gstin: row.gstin,
+    upiId: row.upi_id, invoiceFooter: row.invoice_footer, invoiceTerms: row.invoice_terms,
+    salesReferrer: row.sales_referrer, createdAt: row.created_at, updatedAt: row.updated_at };
+}
+const shopColumns = 'id, shop_name, owner_name, phone, address, town, district, gstin, upi_id, invoice_footer, invoice_terms, sales_referrer, created_at, updated_at';
+const updateColumns = {
+  shopName: 'shop_name', ownerName: 'owner_name', phone: 'phone', address: 'address',
+  town: 'town', district: 'district', gstin: 'gstin', upiId: 'upi_id',
+  invoiceFooter: 'invoice_footer', invoiceTerms: 'invoice_terms', salesReferrer: 'sales_referrer',
+};
+function publicNote(row) {
+  return { id: row.id, note: row.note, ticketStatus: row.ticket_status,
+    authorEmail: row.author_email, createdAt: row.created_at };
 }
 
 export function createServer({ pool = createPool(), config = configFromEnv() } = {}) {
@@ -147,9 +175,12 @@ export function createServer({ pool = createPool(), config = configFromEnv() } =
     try {
       await client.query('BEGIN');
       const result = await client.query(
-        `INSERT INTO shops (shop_name, owner_name, phone, address, town, district)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, shop_name, owner_name, phone, address, town, district, created_at`,
-        [input.shopName, input.ownerName, input.phone, input.address ?? null, input.town ?? null, input.district ?? null],
+        `INSERT INTO shops (shop_name, owner_name, phone, address, town, district, gstin, upi_id,
+           invoice_footer, invoice_terms, sales_referrer)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING ${shopColumns}`,
+        [input.shopName, input.ownerName, input.phone, input.address || null, input.town || null,
+          input.district || null, input.gstin || null, input.upiId || null, input.invoiceFooter || null,
+          input.invoiceTerms || null, input.salesReferrer || null],
       );
       const shop = result.rows[0];
       await client.query(
@@ -162,14 +193,93 @@ export function createServer({ pool = createPool(), config = configFromEnv() } =
     finally { client.release(); }
   });
 
+  app.get('/v1/admin/shops', requireAdmin, async (req, res) => {
+    const { q, district, page, limit } = shopListInput.parse(req.query);
+    const filters = `deleted_at IS NULL AND ($1 = '' OR strpos(lower(shop_name), lower($1)) > 0
+      OR strpos(lower(owner_name), lower($1)) > 0 OR strpos(phone, $1) > 0)
+      AND ($2 = '' OR lower(district) = lower($2))`;
+    const values = [q, district];
+    const [count, result] = await Promise.all([
+      pool.query(`SELECT count(*)::integer AS total FROM shops WHERE ${filters}`, values),
+      pool.query(`SELECT ${shopColumns} FROM shops WHERE ${filters}
+        ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4`, [...values, limit, (page - 1) * limit]),
+    ]);
+    res.json({ shops: result.rows.map(publicShop), total: count.rows[0].total, page, limit });
+  });
+
   app.get('/v1/admin/shops/:id', requireAdmin, async (req, res) => {
     const id = idInput.parse(req.params.id);
     const result = await pool.query(
-      `SELECT id, shop_name, owner_name, phone, address, town, district, created_at
+      `SELECT ${shopColumns}
        FROM shops WHERE id = $1 AND deleted_at IS NULL`, [id],
     );
     if (!result.rowCount) return res.status(404).json({ error: 'not_found' });
     res.json({ shop: publicShop(result.rows[0]) });
+  });
+
+  app.patch('/v1/admin/shops/:id', requireAdmin, async (req, res) => {
+    const id = idInput.parse(req.params.id);
+    const input = shopUpdateInput.parse(req.body);
+    const entries = Object.entries(input);
+    const updates = entries.map(([key], index) => `${updateColumns[key]} = $${index + 2}`);
+    const values = [id, ...entries.map(([key, value]) => key === 'shopName' || key === 'ownerName' || key === 'phone' ? value : value || null)];
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await client.query(
+        `UPDATE shops SET ${updates.join(', ')}, updated_at = now()
+         WHERE id = $1 AND deleted_at IS NULL RETURNING ${shopColumns}`, values,
+      );
+      if (!result.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'not_found' });
+      }
+      await client.query(
+        `INSERT INTO admin_audit_logs (admin_user_id, shop_id, action, target_type, target_id, details)
+         VALUES ($1, $2, 'shop.update', 'shop', $2, $3)`, [req.admin.id, id, JSON.stringify({ fields: Object.keys(input) })],
+      );
+      await client.query('COMMIT');
+      res.json({ shop: publicShop(result.rows[0]) });
+    } catch (error) { await client.query('ROLLBACK'); throw error; }
+    finally { client.release(); }
+  });
+
+  app.get('/v1/admin/shops/:id/notes', requireAdmin, async (req, res) => {
+    const id = idInput.parse(req.params.id);
+    const exists = await pool.query('SELECT 1 FROM shops WHERE id = $1 AND deleted_at IS NULL', [id]);
+    if (!exists.rowCount) return res.status(404).json({ error: 'not_found' });
+    const result = await pool.query(
+      `SELECT n.id, n.note, n.ticket_status, n.created_at, a.email AS author_email
+       FROM support_notes n JOIN admin_users a ON a.id = n.admin_user_id
+       WHERE n.shop_id = $1 AND n.deleted_at IS NULL ORDER BY n.created_at DESC, n.id DESC LIMIT 100`, [id],
+    );
+    res.json({ notes: result.rows.map(publicNote) });
+  });
+
+  app.post('/v1/admin/shops/:id/notes', requireAdmin, async (req, res) => {
+    const id = idInput.parse(req.params.id);
+    const input = noteInput.parse(req.body);
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const exists = await client.query('SELECT 1 FROM shops WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [id]);
+      if (!exists.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'not_found' });
+      }
+      const result = await client.query(
+        `INSERT INTO support_notes (shop_id, admin_user_id, note, ticket_status)
+         VALUES ($1, $2, $3, $4) RETURNING id, note, ticket_status, created_at`,
+        [id, req.admin.id, input.note, input.ticketStatus],
+      );
+      await client.query(
+        `INSERT INTO admin_audit_logs (admin_user_id, shop_id, action, target_type, target_id)
+         VALUES ($1, $2, 'shop.note.create', 'support_note', $3)`, [req.admin.id, id, result.rows[0].id],
+      );
+      await client.query('COMMIT');
+      res.status(201).json({ note: publicNote({ ...result.rows[0], author_email: req.admin.email }) });
+    } catch (error) { await client.query('ROLLBACK'); throw error; }
+    finally { client.release(); }
   });
 
   // This is the tenant-query foundation for activation and sync phases. The
