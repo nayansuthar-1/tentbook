@@ -1,0 +1,47 @@
+# TentBook development plan
+
+This plan records the latest user direction. It takes precedence over conflicting details in the original `TENTBOOK.md` brief.
+
+## Current product decisions
+
+- Business app: one Flutter codebase for Android and fully responsive web now. iOS is a later target.
+- Seller admin console: a separate responsive Flutter Web application.
+- Server: Node.js/Express. Database: PostgreSQL on Supabase. The business app stores data locally with Drift and syncs through the server.
+- Business app language: **English and Hindi** on both Android and web. Use one localization system and let users switch languages. Keep content readable offline.
+- Currency: integer INR rupees with Indian digit grouping.
+- Source control: `https://github.com/nayansuthar-1/tentbook.git`, branch `main`. Push completed, verified phases there.
+- UI reference: [Tent House Manager - App UI.pdf](../Tent%20House%20Manager%20-%20App%20UI.pdf). It is a **reference**, not a frozen specification. The user can change the design during development; record changes and apply them to the active or next relevant phase.
+
+## Design reference
+
+The PDF is one page showing 12 phone screens: activation, home, booking calendar, new booking, add items, dispatch, return, payment, invoice, dues, reports and staff. It uses warm neutral backgrounds, orange primary buttons, white cards, clear status colors, prominent rupee amounts and a five-destination bottom bar (Home, Bookings, Items, Money, More).
+
+Use these as the visual starting point for the business app. On wide web screens, adapt navigation and content into responsive rails, grids and bounded reading widths while keeping the same hierarchy and actions. The admin console has no dedicated reference screens; use the same visual language with layouts suited to seller workflows. Do not treat sample names, figures or dates in the PDF as real data. Validate readable type, large touch targets, keyboard access and Hindi text fit at phone and desktop widths.
+
+## How each phase is handled
+
+Complete **one small phase at a time**. At the end of each phase: run relevant checks, push the finished code to `main`, report files changed, run commands and manual checks, then pause for review before beginning the next phase. Design feedback can revise the next phase or the current phase before it is accepted. Keep `MEMORY.md` current so decisions and findings do not need rediscovery.
+
+| Phase | Scope | Reviewable result |
+| --- | --- | --- |
+| **1 — Foundation (done)** | Monorepo, Flutter Android/web and admin web scaffolds, local Drift schema, PostgreSQL schema and docs. | Projects build; schema checks pass. The current shells are provisional and will be restyled in Phase 2. |
+| **2 — Visual system and English/Hindi** | Extract reusable colors, type, spacing, cards and navigation from the PDF. Add Flutter localization files, language switching and persistence. Restyle activation/home shells and establish responsive web layouts. | Phone and desktop previews in both languages; no clipped Hindi or small targets. |
+| **3 — Server identity and tenant foundation** | Supabase Postgres connection, migrations, admin login/refresh, shop identity, tenant isolation, validation, audit basics and catalog seed. | API integration tests with two shops; secrets remain server-side. |
+| **4 — Admin customers** | Responsive admin login and customer list, search/filter, add/edit profile and seller notes. | Admin can manage shops on narrow and wide screens. |
+| **5 — Admin licenses and seller payments** | Issue/renew/revoke/regenerate licenses, device unbind, manual charges/receipts/refunds and balance. No fixed pricing. | Activation and payment records work; license edge cases are tested. |
+| **6 — App activation and shop profile** | License key + phone activation, device binding, offline grace, readable data on expiry, business profile and settings. | Activate on Android and web, reopen offline, handle expired/revoked state safely. |
+| **7 — Offline sync and recovery foundation** | Durable outbox, push/pull, timestamps, soft deletes, conflict rules, backup and restore; browser storage persistence checks. | Create and edit offline, reconnect, sync across devices, restore after reinstall. |
+| **8 — Item catalog** | Seeded common items with bundled images, stock/rates/loss charges, custom item photos, edit/deactivate, search/filter. | Manage 500+ items smoothly on Android and web. |
+| **9 — Customers and booking calendar** | Customer quick-pick, month/day views, booking create/edit/cancel/reschedule/soft delete and status rules. | Calendar and forms match the reference flow in both languages. |
+| **10 — Booking items and availability** | Image grid, one-off items, quantity/rate snapshots, date-range availability and shortage warnings. | Double-booking cases are covered by tests and manual checks. |
+| **11 — Dispatch** | Counts, staff, recipient, timestamp and optional loading photo; permission-aware flow. | Complete a dispatch offline and sync it later. |
+| **12 — Returns and loss** | Partial return log, returned/damaged/lost counts, automatic charge, override and waiver. | Multiple returns reconcile to the original dispatch without losing history. |
+| **13 — Booking finance and dues** | Extras, discount, optional GST, advance/deposit/partial/final payments, due date and dues filters. | Integer-rupee calculations and overdue rules are tested. |
+| **14 — Invoices and sharing** | Invoice numbering, A4 and practical receipt layout, PDF/print, WhatsApp share and due reminders. | Sample invoices match stored financial snapshots; sharing works on target platforms. |
+| **15 — Staff and activity** | Owner/manager/staff roles, PIN login, assigned bookings, permissions and activity log. | Staff cannot access finance or other shops; deactivation takes effect. |
+| **16 — Reports and dashboard** | Item movement, loss, bookings, finance, top customers/items, CSV/PDF export and real home cards. | Report totals reconcile with source records. |
+| **17 — Remaining admin tools** | Support notes/status, master catalog management, app minimum version, announcements, seller dashboard and admin audit review. | Seller workflows work on responsive web. |
+| **18 — Release readiness** | Accessibility and Hindi review, low-end Android performance, web offline QA, security and regression checks, release docs and Android build. | Installable Android release and deployable web builds with setup instructions. |
+| **Later — iOS** | Add iOS project files, platform integrations, testing and release process when requested. | iOS build and platform QA. |
+
+The seller console is currently planned in English. The bilingual requirement applies to the business app on both Android and web; this can be expanded to the seller console if requested.

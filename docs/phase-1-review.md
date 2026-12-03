@@ -23,7 +23,7 @@ Follow `docs/setup.md` for installation and run commands. For a manual Phase 1 c
 
 1. Open the business app at phone width and desktop width. Confirm bottom navigation becomes a side rail, cards remain readable, and each tab opens its empty state.
 2. Open the admin console at phone width and desktop width. Confirm the same adaptive navigation and readable section cards.
-3. On the business web app, check that `sqlite3.wasm` is served as `application/wasm` when the local database is connected to the UI in Phase 3. Test offline reload and persistence before claiming full web offline support.
+3. On the business web app, check that `sqlite3.wasm` is served as `application/wasm` when the local database is connected to the UI. Test offline reload and persistence in Phase 7 before claiming full web offline support.
 4. Review `docs/data-model.md` and the SQL migration, especially tenant keys, license fields and integer-rupee treatment. No Supabase project has been modified.
 
 Phase 1 is a scaffold and schema. The API, authentication, sync, real catalog and booking flows are planned for later phases.

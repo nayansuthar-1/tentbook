@@ -22,7 +22,7 @@ All tenant-owned rows carry `shop_id`. Foreign keys include the tenant key where
 
 Every synced row has a UUID primary key, `created_at`, `updated_at` and nullable `deleted_at`. These support offline-created IDs, last-write-wins sync and tombstones. The exact sync protocol, conflict handling and background schedule are Phase 8 work.
 
-The seller console manages licenses and the master catalog. The app stores a verified license snapshot for offline use. Binding, grace periods and validity checks are implemented in Phases 2–3. The two Flutter applications share design rules, while keeping their code and release targets independent.
+The seller console manages licenses and the master catalog. The app stores a verified license snapshot for offline use. Binding, grace periods and validity checks are planned across Phases 3–6 in the revised roadmap. The two Flutter applications share design rules, while keeping their code and release targets independent.
 
 Money is stored as **integer INR rupees**. Rates and charges cannot contain fractional rupees. PostgreSQL uses `bigint`; Dart uses `int`. Dates are UTC instants in the database. Event date ranges are inclusive calendar dates; delivery and return timestamps are separate.
 
@@ -32,4 +32,4 @@ The interface uses high contrast, generous spacing, clearly labelled actions, la
 
 ## Phase boundaries
 
-Phase 1 defines structure, database schemas and the responsive shell. Backend core and the first admin flows come in Phase 2; mobile/web onboarding and catalog come in Phase 3. This phase ends at the review checkpoint requested by `TENTBOOK.md`.
+Phase 1 defined structure, database schemas and provisional shells. The revised small-phase sequence is in [the development plan](development-plan.md). Phase 2 establishes the PDF-inspired responsive visual system and English/Hindi support before feature screens.
