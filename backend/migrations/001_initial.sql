@@ -376,8 +376,8 @@ create table admin_audit_logs (
 );
 create index admin_audit_logs_time_idx on admin_audit_logs(occurred_at desc);
 
--- Supabase's public schema is API-exposed by default. Phase 2 adds role-aware
--- policies or moves access behind a private schema before using real data.
+-- Supabase's public schema is API-exposed by default. No client role receives
+-- policies; migration 002 grants the server's unprivileged tenant role access.
 do $$
 declare table_name text;
 begin

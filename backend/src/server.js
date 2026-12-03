@@ -1,3 +1,5 @@
-// API routes, authentication and database access are implemented in Phase 2.
-// This file gives the backend workspace a syntax-checked entry point.
-export const apiVersion = 'v1';
+import { createServer } from './service.js';
+
+const port = Number(process.env.PORT ?? 3000);
+const server = createServer();
+server.listen(port, () => console.log(`TentBook API listening on ${port}`));

@@ -1,4 +1,4 @@
-# Phase 1 architecture
+# Architecture
 
 ```text
 TentBook/
@@ -18,9 +18,9 @@ The Android and web business app use a local database as their source of truth. 
 
 Drift web setup and storage behavior follow the [official Drift web guide](https://drift.simonbinder.eu/platforms/web/). The bundled WASM and worker come from the matching [Drift 2.35.4 release](https://github.com/simolus3/drift/releases/tag/drift-2.35.4).
 
-All tenant-owned rows carry `shop_id`. Foreign keys include the tenant key where possible, so a booking cannot reference another shop's item or customer. API queries must derive the shop from verified credentials. PostgreSQL row-level security can provide defense in depth once the API's per-request tenant context is implemented; direct client database access is outside this design.
+All tenant-owned rows carry `shop_id`. Foreign keys include the tenant key where possible, so a booking cannot reference another shop's item or customer. The API uses its owner connection for seller administration. Each tenant transaction switches to the unprivileged `tentbook_api` role with a transaction-local `tentbook.shop_id` setting; RLS policies permit only rows for that shop. The API must derive the shop ID from a verified app credential when activation is implemented. Direct client database access is outside this design.
 
-Every synced row has a UUID primary key, `created_at`, `updated_at` and nullable `deleted_at`. These support offline-created IDs, last-write-wins sync and tombstones. The exact sync protocol, conflict handling and background schedule are Phase 8 work.
+Every synced row has a UUID primary key, `created_at`, `updated_at` and nullable `deleted_at`. These support offline-created IDs, last-write-wins sync and tombstones. The exact sync protocol, conflict handling and background schedule are Phase 7 work.
 
 The seller console manages licenses and the master catalog. The app stores a verified license snapshot for offline use. Binding, grace periods and validity checks are planned across Phases 3–6 in the revised roadmap. The two Flutter applications share design rules, while keeping their code and release targets independent.
 
@@ -32,4 +32,4 @@ The interface uses high contrast, generous spacing, clearly labelled actions, la
 
 ## Phase boundaries
 
-Phase 1 defined structure, database schemas and provisional shells. The revised small-phase sequence is in [the development plan](development-plan.md). Phase 2 establishes the PDF-inspired responsive visual system and English/Hindi support before feature screens.
+Phase 1 defined structure and database schemas. Phase 2 established the responsive visual system and English/Hindi support. Phase 3 added server authentication, shop identity, tenant RLS, catalog seeds and audit basics. The remaining sequence is in [the development plan](development-plan.md).
