@@ -176,6 +176,7 @@ class SyncRepository {
     String shopId,
     int sequence, {
     String? customerId,
+    String? itemId,
     int? version,
   }) => database.transaction(() async {
     await (database.delete(database.syncOutbox)
@@ -196,17 +197,39 @@ class SyncRepository {
             .write(LocalCustomersCompanion(serverVersion: Value(version)));
       }
     }
+    if (itemId != null && version != null) {
+      final newer =
+          await (database.select(database.syncOutbox)..where(
+                (t) =>
+                    t.shopId.equals(shopId) &
+                    t.entityType.equals('item') &
+                    t.entityId.equals(itemId),
+              ))
+              .getSingleOrNull();
+      if (newer != null) {
+        await (database.update(database.localItems)
+              ..where((t) => t.shopId.equals(shopId) & t.id.equals(itemId)))
+            .write(LocalItemsCompanion(serverVersion: Value(version)));
+      }
+    }
   });
 
   Future<void> markConflict(
     String shopId,
     int sequence,
     String id,
-    int version,
-  ) => database.transaction(() async {
-    await (database.update(database.localCustomers)
-          ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
-        .write(LocalCustomersCompanion(serverVersion: Value(version)));
+    int version, {
+    String entityType = 'customer',
+  }) => database.transaction(() async {
+    if (entityType == 'item') {
+      await (database.update(database.localItems)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
+          .write(LocalItemsCompanion(serverVersion: Value(version)));
+    } else {
+      await (database.update(database.localCustomers)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
+          .write(LocalCustomersCompanion(serverVersion: Value(version)));
+    }
     final row =
         await (database.select(database.syncOutbox)..where(
               (t) => t.shopId.equals(shopId) & t.sequence.equals(sequence),
@@ -298,6 +321,32 @@ class SyncRepository {
                 name: data['name'] as String,
                 phone: Value(data['phone'] as String?),
                 address: Value(data['address'] as String?),
+                createdAt: DateTime.parse(data['createdAt'] as String),
+                updatedAt: DateTime.parse(data['updatedAt'] as String),
+                deletedAt: Value(
+                  data['deletedAt'] == null
+                      ? null
+                      : DateTime.parse(data['deletedAt'] as String),
+                ),
+                serverVersion: Value(version),
+              ),
+            );
+      } else if (type == 'item') {
+        await database
+            .into(database.localItems)
+            .insertOnConflictUpdate(
+              LocalItemsCompanion.insert(
+                id: id,
+                shopId: shopId,
+                masterItemId: Value(data['masterItemId'] as String?),
+                name: data['name'] as String,
+                unit: data['unit'] as String,
+                stockQuantity: data['stockQuantity'] as int,
+                pricingMode: data['pricingMode'] as String,
+                rateRupees: data['rateRupees'] as int,
+                lossChargeRupees: data['lossChargeRupees'] as int,
+                imagePath: Value(data['imagePath'] as String?),
+                isActive: Value(data['isActive'] as bool),
                 createdAt: DateTime.parse(data['createdAt'] as String),
                 updatedAt: DateTime.parse(data['updatedAt'] as String),
                 deletedAt: Value(

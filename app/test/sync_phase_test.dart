@@ -201,6 +201,9 @@ void main() {
     await old.customStatement(
       'ALTER TABLE local_customers DROP COLUMN server_version',
     );
+    await old.customStatement(
+      'ALTER TABLE local_items DROP COLUMN server_version',
+    );
     await old.customStatement('DROP TABLE sync_states');
     await old.customStatement('PRAGMA user_version = 1');
     await old.close();
@@ -317,8 +320,25 @@ void main() {
       final id = await a
           .read(syncRepositoryProvider)
           .saveCustomer(shop, name: 'Local customer');
-      await a.read(syncRepositoryProvider).applyPage(shop, [], 42,
-        finished: true);
+      await a
+          .read(syncRepositoryProvider)
+          .applyPage(shop, [], 42, finished: true);
+      await source
+          .into(source.localItems)
+          .insert(
+            LocalItemsCompanion.insert(
+              id: 'item-1',
+              shopId: shop,
+              name: 'Stored chair',
+              unit: 'piece',
+              stockQuantity: 12,
+              pricingMode: 'per_event',
+              rateRupees: 10,
+              lossChargeRupees: 50,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
       final bytes = await BackupService(source).export(shop);
       expect(
         BackupService(source).preview(bytes, shop).recordCount,
@@ -329,6 +349,20 @@ void main() {
         throwsFormatException,
       );
       await BackupService(target).restore(bytes, shop);
+      final legacy = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+      legacy['schemaVersion'] = 2;
+      for (final row
+          in (legacy['tables'] as Map<String, dynamic>)['local_items']
+              as List) {
+        (row as Map<String, dynamic>).remove('server_version');
+      }
+      await BackupService(
+        target,
+      ).restore(Uint8List.fromList(utf8.encode(jsonEncode(legacy))), shop);
+      expect(
+        (await target.select(target.localItems).get()).single.serverVersion,
+        0,
+      );
       expect(
         (await b.read(profileRepositoryProvider).load(shop))?.shopName,
         'Amber Tents',
@@ -352,10 +386,14 @@ void main() {
       final tables = broken['tables'] as Map<String, dynamic>;
       (tables['local_customers'] as List).first['unknown_column'] = 'bad';
       final brokenBytes = Uint8List.fromList(utf8.encode(jsonEncode(broken)));
-      await expectLater(BackupService(target).restore(brokenBytes, shop),
-        throwsFormatException);
-      expect((await b.read(profileRepositoryProvider).load(shop))?.shopName,
-        'Keep Me');
+      await expectLater(
+        BackupService(target).restore(brokenBytes, shop),
+        throwsFormatException,
+      );
+      expect(
+        (await b.read(profileRepositoryProvider).load(shop))?.shopName,
+        'Keep Me',
+      );
     },
   );
 }

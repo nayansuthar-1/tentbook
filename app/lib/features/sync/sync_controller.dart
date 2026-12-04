@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../profile/business_profile.dart';
+import '../items/catalog_repository.dart';
 import 'sync_repository.dart';
 
 class SyncStatus {
@@ -168,6 +171,73 @@ class SyncController extends Notifier<SyncStatus> {
             );
           } else {
             throw const FormatException('Sync response status');
+          }
+        }
+      }
+      final catalog = ref.read(catalogRepositoryProvider);
+      for (var batch = 0; batch < 1000; batch++) {
+        final pending = await catalog.pending(shopId);
+        if (pending.isEmpty) break;
+        if (batch == 999) throw const FormatException('Too many item batches');
+        final selected = <PendingItem>[];
+        final changes = <Map<String, dynamic>>[];
+        for (final entry in pending) {
+          final item = entry.item;
+          final change = <String, dynamic>{
+            'entityType': 'item',
+            'id': item.id,
+            'baseVersion': item.serverVersion,
+            'operation': entry.row.operation,
+            if (entry.row.operation == 'upsert')
+              'data': {
+                'masterItemId': item.masterItemId,
+                'name': item.name,
+                'unit': item.unit,
+                'stockQuantity': item.stockQuantity,
+                'pricingMode': item.pricingMode,
+                'rateRupees': item.rateRupees,
+                'lossChargeRupees': item.lossChargeRupees,
+                'imagePath': item.imagePath,
+                'isActive': item.isActive,
+              },
+          };
+          final candidate = [...changes, change];
+          if (selected.isNotEmpty &&
+              utf8.encode(jsonEncode({'changes': candidate})).length > 720000) {
+            break;
+          }
+          selected.add(entry);
+          changes.add(change);
+        }
+        attemptedSequence = selected.first.row.sequence;
+        final results = await gateway.push(key, deviceId, changes);
+        attemptedSequence = null;
+        if (results.length != selected.length) {
+          throw const FormatException('Item sync response length');
+        }
+        for (var index = 0; index < selected.length; index++) {
+          final entry = selected[index];
+          final result = results[index];
+          if (result['id'] != entry.item.id) {
+            throw const FormatException('Item sync response ID');
+          }
+          if (result['status'] == 'applied') {
+            await repository.markApplied(
+              shopId,
+              entry.row.sequence,
+              itemId: entry.item.id,
+              version: result['version'] as int,
+            );
+          } else if (result['status'] == 'conflict') {
+            await repository.markConflict(
+              shopId,
+              entry.row.sequence,
+              entry.item.id,
+              result['version'] as int,
+              entityType: 'item',
+            );
+          } else {
+            throw const FormatException('Item sync response status');
           }
         }
       }

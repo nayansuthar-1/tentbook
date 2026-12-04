@@ -395,5 +395,111 @@ class AppLocalizationsHi extends AppLocalizations {
       'बैकअप नहीं लौट पाया। जाँचें कि फ़ाइल इसी दुकान और ऐप संस्करण की है।';
 
   @override
+  String get catalogSearch => 'सामान खोजें';
+
+  @override
+  String get catalogAll => 'सभी श्रेणियाँ';
+
+  @override
+  String get catalogCustom => 'खुद जोड़ा';
+
+  @override
+  String get catalogSeating => 'बैठने का सामान';
+
+  @override
+  String get catalogTables => 'मेज़';
+
+  @override
+  String get catalogTent => 'टेंट';
+
+  @override
+  String get catalogFlooring => 'फ़र्श का सामान';
+
+  @override
+  String get catalogStage => 'मंच';
+
+  @override
+  String get catalogLighting => 'रोशनी';
+
+  @override
+  String get catalogElectrical => 'बिजली का सामान';
+
+  @override
+  String get catalogCatering => 'परोसने का सामान';
+
+  @override
+  String get catalogCooking => 'पकाने का सामान';
+
+  @override
+  String get catalogSound => 'आवाज़ का सामान';
+
+  @override
+  String get catalogDecor => 'सजावट';
+
+  @override
+  String get catalogActive => 'सक्रिय';
+
+  @override
+  String get catalogInactive => 'निष्क्रिय';
+
+  @override
+  String get catalogAdd => 'सामान जोड़ें';
+
+  @override
+  String get catalogEdit => 'सामान बदलें';
+
+  @override
+  String get catalogName => 'सामान का नाम';
+
+  @override
+  String get catalogUnit => 'इकाई';
+
+  @override
+  String get catalogStock => 'कुल स्टॉक';
+
+  @override
+  String get catalogRate => 'किराया दर (₹)';
+
+  @override
+  String get catalogLoss => 'नुकसान शुल्क (₹)';
+
+  @override
+  String get catalogPricing => 'किराया प्रकार';
+
+  @override
+  String get catalogPerDay => 'प्रति दिन';
+
+  @override
+  String get catalogPerEvent => 'प्रति कार्यक्रम';
+
+  @override
+  String get catalogPhoto => 'सामान की फ़ोटो';
+
+  @override
+  String get catalogSave => 'सामान सहेजें';
+
+  @override
+  String get catalogDeactivate => 'निष्क्रिय करें';
+
+  @override
+  String get catalogReactivate => 'सक्रिय करें';
+
+  @override
+  String get catalogSaved => 'सामान इस डिवाइस पर सहेजा गया।';
+
+  @override
+  String get catalogInvalid => 'सामान की जानकारी जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get catalogPhotoLarge => 'छोटी फ़ोटो चुनें (512 KB से कम)।';
+
+  @override
+  String get catalogNoResults => 'कोई सामान नहीं मिला';
+
+  @override
+  String get catalogConflict =>
+      'यह सामान दूसरे डिवाइस पर बदला गया। सिंक और बैकअप में तय करें कि कौन सी प्रति रखनी है।';
+
+  @override
   String get cancel => 'रद्द करें';
 }

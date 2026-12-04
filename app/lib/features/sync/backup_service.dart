@@ -87,7 +87,8 @@ class BackupService {
     }
     final root = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
     if (root['format'] != 'tentbook-backup-v1' ||
-        root['schemaVersion'] != database.schemaVersion ||
+        (root['schemaVersion'] != database.schemaVersion &&
+            root['schemaVersion'] != 2) ||
         root['shopId'] != shopId) {
       throw const FormatException('Backup format or shop mismatch');
     }
@@ -136,7 +137,10 @@ class BackupService {
           [shopId],
         );
         for (final record in tables[table] as List) {
-          final row = record as Map<String, dynamic>;
+          final row = {...record as Map<String, dynamic>};
+          if (root['schemaVersion'] == 2 && table == 'local_items') {
+            row['server_version'] = 0;
+          }
           if (row.keys.any((key) => !columns.contains(key)) ||
               columns.any((key) => !row.containsKey(key)) ||
               row.values.any(

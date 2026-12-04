@@ -60,6 +60,7 @@ class LocalMasterItems extends Table {
 }
 
 class LocalItems extends SyncedTable {
+  IntColumn get serverVersion => integer().withDefault(const Constant(0))();
   TextColumn get masterItemId => text().nullable()();
   TextColumn get name => text()();
   TextColumn get unit => text()();
@@ -228,7 +229,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -238,6 +239,9 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(localShops, localShops.serverVersion);
         await m.addColumn(localCustomers, localCustomers.serverVersion);
         await m.createTable(syncStates);
+      }
+      if (from < 3) {
+        await m.addColumn(localItems, localItems.serverVersion);
       }
     },
   );

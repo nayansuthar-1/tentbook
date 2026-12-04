@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/app_format.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../onboarding/license_controller.dart';
+import '../items/catalog_repository.dart';
 import 'backup_service.dart';
 import 'sync_controller.dart';
 import 'sync_repository.dart';
@@ -23,6 +24,7 @@ class SyncScreen extends ConsumerStatefulWidget {
 class _SyncScreenState extends ConsumerState<SyncScreen> {
   SyncCounts? _counts;
   List<PendingCustomer> _conflicts = [];
+  List<PendingItem> _itemConflicts = [];
   bool _working = false;
 
   @override
@@ -37,10 +39,14 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     final repository = ref.read(syncRepositoryProvider);
     final counts = await repository.counts(shopId);
     final conflicts = await repository.conflicts(shopId);
+    final itemConflicts = await ref
+        .read(catalogRepositoryProvider)
+        .conflicts(shopId);
     if (mounted) {
       setState(() {
         _counts = counts;
         _conflicts = conflicts;
+        _itemConflicts = itemConflicts;
       });
     }
   }
@@ -151,19 +157,16 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     }
   }
 
-  Future<void> _resolve(
-    PendingCustomer pending, {
-    required bool keepLocal,
-  }) async {
+  Future<void> _resolve(int sequence, {required bool keepLocal}) async {
     final snapshot = ref.read(licenseControllerProvider).snapshot;
     if (snapshot == null) return;
     setState(() => _working = true);
     try {
       final repository = ref.read(syncRepositoryProvider);
       if (keepLocal) {
-        await repository.keepLocal(snapshot.shopId, pending.row.sequence);
+        await repository.keepLocal(snapshot.shopId, sequence);
       } else {
-        await repository.useServer(snapshot.shopId, pending.row.sequence);
+        await repository.useServer(snapshot.shopId, sequence);
       }
       await ref
           .read(syncControllerProvider.notifier)
@@ -268,13 +271,62 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
                               OutlinedButton(
                                 onPressed: disabled || !writable
                                     ? null
-                                    : () => _resolve(pending, keepLocal: false),
+                                    : () => _resolve(
+                                        pending.row.sequence,
+                                        keepLocal: false,
+                                      ),
                                 child: Text(strings.useServerCopy),
                               ),
                               FilledButton(
                                 onPressed: disabled || !writable
                                     ? null
-                                    : () => _resolve(pending, keepLocal: true),
+                                    : () => _resolve(
+                                        pending.row.sequence,
+                                        keepLocal: true,
+                                      ),
+                                child: Text(strings.keepMyChanges),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+              if (_itemConflicts.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Text(strings.catalogConflict),
+                for (final pending in _itemConflicts)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            pending.item.name,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              OutlinedButton(
+                                onPressed: disabled || !writable
+                                    ? null
+                                    : () => _resolve(
+                                        pending.row.sequence,
+                                        keepLocal: false,
+                                      ),
+                                child: Text(strings.useServerCopy),
+                              ),
+                              FilledButton(
+                                onPressed: disabled || !writable
+                                    ? null
+                                    : () => _resolve(
+                                        pending.row.sequence,
+                                        keepLocal: true,
+                                      ),
                                 child: Text(strings.keepMyChanges),
                               ),
                             ],

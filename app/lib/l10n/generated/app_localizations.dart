@@ -818,6 +818,216 @@ abstract class AppLocalizations {
   /// **'Could not restore this backup. Check that it is for this shop and app version.'**
   String get restoreFailed;
 
+  /// No description provided for @catalogSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search items'**
+  String get catalogSearch;
+
+  /// No description provided for @catalogAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get catalogAll;
+
+  /// No description provided for @catalogCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get catalogCustom;
+
+  /// No description provided for @catalogSeating.
+  ///
+  /// In en, this message translates to:
+  /// **'Seating'**
+  String get catalogSeating;
+
+  /// No description provided for @catalogTables.
+  ///
+  /// In en, this message translates to:
+  /// **'Tables'**
+  String get catalogTables;
+
+  /// No description provided for @catalogTent.
+  ///
+  /// In en, this message translates to:
+  /// **'Tent'**
+  String get catalogTent;
+
+  /// No description provided for @catalogFlooring.
+  ///
+  /// In en, this message translates to:
+  /// **'Flooring'**
+  String get catalogFlooring;
+
+  /// No description provided for @catalogStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage'**
+  String get catalogStage;
+
+  /// No description provided for @catalogLighting.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighting'**
+  String get catalogLighting;
+
+  /// No description provided for @catalogElectrical.
+  ///
+  /// In en, this message translates to:
+  /// **'Electrical'**
+  String get catalogElectrical;
+
+  /// No description provided for @catalogCatering.
+  ///
+  /// In en, this message translates to:
+  /// **'Catering'**
+  String get catalogCatering;
+
+  /// No description provided for @catalogCooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooking'**
+  String get catalogCooking;
+
+  /// No description provided for @catalogSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get catalogSound;
+
+  /// No description provided for @catalogDecor.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoration'**
+  String get catalogDecor;
+
+  /// No description provided for @catalogActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get catalogActive;
+
+  /// No description provided for @catalogInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get catalogInactive;
+
+  /// No description provided for @catalogAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add item'**
+  String get catalogAdd;
+
+  /// No description provided for @catalogEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit item'**
+  String get catalogEdit;
+
+  /// No description provided for @catalogName.
+  ///
+  /// In en, this message translates to:
+  /// **'Item name'**
+  String get catalogName;
+
+  /// No description provided for @catalogUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get catalogUnit;
+
+  /// No description provided for @catalogStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Total stock'**
+  String get catalogStock;
+
+  /// No description provided for @catalogRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rental rate (₹)'**
+  String get catalogRate;
+
+  /// No description provided for @catalogLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss or damage charge (₹)'**
+  String get catalogLoss;
+
+  /// No description provided for @catalogPricing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing'**
+  String get catalogPricing;
+
+  /// No description provided for @catalogPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Per day'**
+  String get catalogPerDay;
+
+  /// No description provided for @catalogPerEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Per event'**
+  String get catalogPerEvent;
+
+  /// No description provided for @catalogPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Item photo'**
+  String get catalogPhoto;
+
+  /// No description provided for @catalogSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save item'**
+  String get catalogSave;
+
+  /// No description provided for @catalogDeactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate'**
+  String get catalogDeactivate;
+
+  /// No description provided for @catalogReactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactivate'**
+  String get catalogReactivate;
+
+  /// No description provided for @catalogSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Item saved on this device.'**
+  String get catalogSaved;
+
+  /// No description provided for @catalogInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the item details and try again.'**
+  String get catalogInvalid;
+
+  /// No description provided for @catalogPhotoLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a smaller photo (under 512 KB).'**
+  String get catalogPhotoLarge;
+
+  /// No description provided for @catalogNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching items'**
+  String get catalogNoResults;
+
+  /// No description provided for @catalogConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This item changed on another device. Choose which copy to keep in Sync and backup.'**
+  String get catalogConflict;
+
   /// No description provided for @cancel.
   ///
   /// In en, this message translates to:

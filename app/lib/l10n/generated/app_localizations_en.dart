@@ -396,5 +396,111 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not restore this backup. Check that it is for this shop and app version.';
 
   @override
+  String get catalogSearch => 'Search items';
+
+  @override
+  String get catalogAll => 'All categories';
+
+  @override
+  String get catalogCustom => 'Custom';
+
+  @override
+  String get catalogSeating => 'Seating';
+
+  @override
+  String get catalogTables => 'Tables';
+
+  @override
+  String get catalogTent => 'Tent';
+
+  @override
+  String get catalogFlooring => 'Flooring';
+
+  @override
+  String get catalogStage => 'Stage';
+
+  @override
+  String get catalogLighting => 'Lighting';
+
+  @override
+  String get catalogElectrical => 'Electrical';
+
+  @override
+  String get catalogCatering => 'Catering';
+
+  @override
+  String get catalogCooking => 'Cooking';
+
+  @override
+  String get catalogSound => 'Sound';
+
+  @override
+  String get catalogDecor => 'Decoration';
+
+  @override
+  String get catalogActive => 'Active';
+
+  @override
+  String get catalogInactive => 'Inactive';
+
+  @override
+  String get catalogAdd => 'Add item';
+
+  @override
+  String get catalogEdit => 'Edit item';
+
+  @override
+  String get catalogName => 'Item name';
+
+  @override
+  String get catalogUnit => 'Unit';
+
+  @override
+  String get catalogStock => 'Total stock';
+
+  @override
+  String get catalogRate => 'Rental rate (₹)';
+
+  @override
+  String get catalogLoss => 'Loss or damage charge (₹)';
+
+  @override
+  String get catalogPricing => 'Pricing';
+
+  @override
+  String get catalogPerDay => 'Per day';
+
+  @override
+  String get catalogPerEvent => 'Per event';
+
+  @override
+  String get catalogPhoto => 'Item photo';
+
+  @override
+  String get catalogSave => 'Save item';
+
+  @override
+  String get catalogDeactivate => 'Deactivate';
+
+  @override
+  String get catalogReactivate => 'Reactivate';
+
+  @override
+  String get catalogSaved => 'Item saved on this device.';
+
+  @override
+  String get catalogInvalid => 'Check the item details and try again.';
+
+  @override
+  String get catalogPhotoLarge => 'Choose a smaller photo (under 512 KB).';
+
+  @override
+  String get catalogNoResults => 'No matching items';
+
+  @override
+  String get catalogConflict =>
+      'This item changed on another device. Choose which copy to keep in Sync and backup.';
+
+  @override
   String get cancel => 'Cancel';
 }

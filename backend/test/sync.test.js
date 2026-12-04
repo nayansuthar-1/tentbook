@@ -90,6 +90,38 @@ test('sync replays tenant changes, rejects stale writes, and keeps tombstones',
       assert.equal(removed.body.results[0].status, 'applied');
       const tombstone = await request(`/v1/sync/pull?cursor=${v2}`, 'GET', undefined, authA);
       assert.ok(tombstone.body.changes[0].data.deletedAt);
+      const catalog = await pool.query('SELECT count(*)::int AS count FROM master_items WHERE deleted_at IS NULL');
+      assert.ok(catalog.rows[0].count >= 40);
+      const itemId = randomUUID();
+      const item = { entityType: 'item', id: itemId, baseVersion: 0,
+        operation: 'upsert', data: { masterItemId: '00000000-0000-4000-8000-000000000001',
+          name: 'Plastic chair', unit: 'piece', stockQuantity: 600,
+          pricingMode: 'per_event', rateRupees: 12, lossChargeRupees: 100,
+          imagePath: 'assets/catalog/seating.png', isActive: true } };
+      const itemCreated = await request('/v1/sync/push', 'POST', { changes: [item] }, authA);
+      assert.equal(itemCreated.status, 200);
+      assert.equal(itemCreated.body.results[0].status, 'applied');
+      const itemVersion = itemCreated.body.results[0].version;
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [item] }, authA))
+        .body.results[0].version, itemVersion);
+      assert.equal((await request('/v1/sync/pull?cursor=0', 'GET', undefined, authB))
+        .body.changes.some((row) => row.id === itemId), false);
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [item] }, authB))
+        .body.results[0].status, 'conflict');
+      const changedItem = await request('/v1/sync/push', 'POST', { changes: [
+        { ...item, baseVersion: itemVersion, data: { ...item.data,
+          stockQuantity: 550, isActive: false } },
+      ] }, authA);
+      assert.equal(changedItem.body.results[0].status, 'applied');
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [item] }, authA))
+        .body.results[0].status, 'conflict');
+      const itemChange = (await request(`/v1/sync/pull?cursor=${itemVersion}`, 'GET', undefined, authA))
+        .body.changes.find((row) => row.id === itemId);
+      assert.equal(itemChange.data.stockQuantity, 550);
+      assert.equal(itemChange.data.isActive, false);
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [
+        { ...item, id: randomUUID(), data: { ...item.data, stockQuantity: -1 } },
+      ] }, authA)).status, 400);
       const license = (await request(`/v1/admin/shops/${shopA}/licenses`, 'GET', undefined, admin)).body.licenses[0];
       assert.equal((await request(`/v1/admin/shops/${shopA}/licenses/${license.id}/devices/${license.devices[0].id}/unbind`,
         'POST', undefined, admin)).status, 204);

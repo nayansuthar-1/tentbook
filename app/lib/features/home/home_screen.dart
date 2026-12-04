@@ -7,6 +7,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../onboarding/license_controller.dart';
 import '../onboarding/license_status_card.dart';
 import 'home_dashboard.dart';
+import '../items/items_screen.dart';
 import 'more_panel.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -110,12 +111,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               detail: strings.noBookingsHint,
                               icon: Icons.calendar_month_rounded,
                             ),
-                            2 => _FeatureEmpty(
-                              title: strings.items,
-                              message: strings.noItems,
-                              detail: strings.noItemsHint,
-                              icon: Icons.inventory_2_rounded,
-                            ),
+                            2 => const ItemsScreen(),
                             3 => _FeatureEmpty(
                               title: strings.money,
                               message: strings.noMoney,
