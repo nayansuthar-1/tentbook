@@ -25,12 +25,32 @@ const itemInput = z.object({
     .nullable(),
   isActive: z.boolean(),
 }).strict();
+const dateInput = z.iso.date();
+const bookingInput = z.object({
+  customerId: z.uuid(),
+  venue: z.string().trim().max(500).nullable(),
+  eventType: z.enum(['wedding', 'mundan', 'feast', 'other']),
+  eventStartDate: dateInput,
+  eventEndDate: dateInput,
+  deliveryAt: z.iso.datetime({ offset: true }).nullable(),
+  expectedReturnAt: z.iso.datetime({ offset: true }).nullable(),
+  status: z.enum(['draft', 'confirmed', 'cancelled']),
+  cancellationReason: z.string().trim().min(1).max(500).nullable(),
+  notes: z.string().trim().max(2000).nullable(),
+}).strict().superRefine((data, ctx) => {
+  if (data.eventEndDate < data.eventStartDate ||
+      (data.deliveryAt && data.expectedReturnAt &&
+       Date.parse(data.expectedReturnAt) < Date.parse(data.deliveryAt)) ||
+      (data.status === 'cancelled') !== (data.cancellationReason != null)) {
+    ctx.addIssue({ code: 'custom', message: 'Invalid booking dates or cancellation' });
+  }
+});
 const changeInput = z.object({
-  entityType: z.enum(['customer', 'item']),
+  entityType: z.enum(['customer', 'item', 'booking']),
   id: z.uuid(),
   baseVersion: z.number().int().safe().min(0),
   operation: z.enum(['upsert', 'delete']),
-  data: z.union([customerInput, itemInput]).optional(),
+  data: z.union([customerInput, itemInput, bookingInput]).optional(),
 }).strict().refine((value) => value.operation !== 'upsert' || value.data != null);
 const pushInput = z.object({ changes: z.array(changeInput).min(1).max(50) }).strict();
 
@@ -56,6 +76,32 @@ function sameItem(row, input) {
     Number(row?.rate_rupees) === data.rateRupees &&
     Number(row?.loss_charge_rupees) === data.lossChargeRupees &&
     row?.image_path === data.imagePath && row?.is_active === data.isActive;
+}
+
+function sameBooking(row, input) {
+  if (input.operation === 'delete') return row?.deleted_at != null;
+  const d = input.data;
+  const sameInstant = (a, b) => a == null && b == null ||
+    a != null && b != null && new Date(a).getTime() === Date.parse(b);
+  return row?.deleted_at == null && row?.customer_id === d.customerId &&
+    row?.venue === d.venue && row?.event_type === d.eventType &&
+    row?.event_start_date === d.eventStartDate &&
+    row?.event_end_date === d.eventEndDate &&
+    sameInstant(row?.delivery_at, d.deliveryAt) &&
+    sameInstant(row?.expected_return_at, d.expectedReturnAt) &&
+    row?.status === d.status && row?.cancellation_reason === d.cancellationReason &&
+    row?.notes === d.notes;
+}
+
+function allowedBookingChange(row, change) {
+  if (!row) return change.operation === 'upsert';
+  if (row.status === 'dispatched' || row.status === 'returned' ||
+      row.status === 'closed') return false;
+  if (change.operation === 'delete') return true;
+  if (row.status === 'cancelled') return false;
+  return change.data.status === row.status ||
+    row.status === 'draft' && ['confirmed', 'cancelled'].includes(change.data.status) ||
+    row.status === 'confirmed' && change.data.status === 'cancelled';
 }
 
 export function syncRouter(pool, appLimit) {
@@ -96,16 +142,21 @@ export function syncRouter(pool, appLimit) {
           }
         } else if (change.entityType === 'customer' && change.operation === 'upsert') {
           change.data = customerInput.parse(change.data);
+        } else if (change.entityType === 'booking' && change.operation === 'upsert') {
+          change.data = bookingInput.parse(change.data);
         }
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
           [`${req.shopId}:${change.entityType}:${change.id}`]);
-        const table = change.entityType === 'item' ? 'items' : 'customers';
+        const table = change.entityType === 'item' ? 'items' :
+          change.entityType === 'booking' ? 'bookings' : 'customers';
         const current = await client.query(`SELECT * FROM ${table}
           WHERE shop_id = $1 AND id = $2 FOR UPDATE`, [req.shopId, change.id]);
         const row = current.rows[0] ?? null;
         const previous = await latest(client, req.shopId, change.entityType, change.id);
         const serverVersion = previous ? Number(previous.version) : 0;
-        if ((change.entityType === 'item' ? sameItem(row, change) : sameCustomer(row, change))) {
+        if ((change.entityType === 'item' ? sameItem(row, change) :
+             change.entityType === 'booking' ? sameBooking(row, change) :
+             sameCustomer(row, change))) {
           output.push({ id: change.id, status: 'applied', version: serverVersion });
           continue;
         }
@@ -114,9 +165,50 @@ export function syncRouter(pool, appLimit) {
             serverRecord: previous?.payload ?? null });
           continue;
         }
+        if (change.entityType === 'booking') {
+          if (!allowedBookingChange(row, change)) {
+            output.push({ id: change.id, status: 'conflict', version: serverVersion,
+              serverRecord: previous?.payload ?? null });
+            continue;
+          }
+          if (change.operation === 'upsert') {
+            const customer = await client.query(`SELECT id FROM customers
+              WHERE shop_id = $1 AND id = $2 AND deleted_at IS NULL`,
+            [req.shopId, change.data.customerId]);
+            if (!customer.rowCount) {
+              output.push({ id: change.id, status: 'conflict', version: serverVersion,
+                serverRecord: previous?.payload ?? null });
+              continue;
+            }
+          }
+        }
         if (change.operation === 'delete') {
           if (row) await client.query(`UPDATE ${table} SET deleted_at = now(), updated_at = now()
             WHERE shop_id = $1 AND id = $2`, [req.shopId, change.id]);
+        } else if (change.entityType === 'booking') {
+          const d = change.data;
+          const values = [req.shopId, change.id, d.customerId, d.venue, d.eventType,
+            d.eventStartDate, d.eventEndDate, d.deliveryAt, d.expectedReturnAt,
+            d.status, d.cancellationReason, d.notes];
+          if (row) {
+            await client.query(`UPDATE bookings SET customer_id=$3, venue=$4,
+              event_type=$5, event_start_date=$6, event_end_date=$7,
+              delivery_at=$8, expected_return_at=$9, status=$10,
+              cancellation_reason=$11, notes=$12, updated_at=now()
+              WHERE shop_id=$1 AND id=$2`, values);
+          } else {
+            const inserted = await client.query(`INSERT INTO bookings
+              (shop_id,id,customer_id,venue,event_type,event_start_date,
+               event_end_date,delivery_at,expected_return_at,status,
+               cancellation_reason,notes)
+              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+              ON CONFLICT (id) DO NOTHING RETURNING id`, values);
+            if (!inserted.rowCount) {
+              output.push({ id: change.id, status: 'conflict', version: 0,
+                serverRecord: null });
+              continue;
+            }
+          }
         } else if (change.entityType === 'item') {
           const d = change.data;
           if (row) {

@@ -80,6 +80,7 @@ class LocalCustomers extends SyncedTable {
 }
 
 class LocalBookings extends SyncedTable {
+  IntColumn get serverVersion => integer().withDefault(const Constant(0))();
   TextColumn get customerId => text()();
   TextColumn get venue => text().nullable()();
   TextColumn get eventType => text()();
@@ -229,7 +230,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -242,6 +243,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await m.addColumn(localItems, localItems.serverVersion);
+      }
+      if (from < 4) {
+        await m.addColumn(localBookings, localBookings.serverVersion);
       }
     },
   );

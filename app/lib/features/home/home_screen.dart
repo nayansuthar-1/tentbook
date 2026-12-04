@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +10,9 @@ import '../onboarding/license_controller.dart';
 import '../onboarding/license_status_card.dart';
 import 'home_dashboard.dart';
 import '../items/items_screen.dart';
+import '../bookings/bookings_screen.dart';
+import '../bookings/booking_repository.dart';
+import '../sync/sync_controller.dart';
 import 'more_panel.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -29,6 +34,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   ];
 
   void _select(int index) => setState(() => _selectedIndex = index);
+
+  Future<void> _newBooking() async {
+    final license = ref.read(licenseControllerProvider);
+    final snapshot = license.snapshot;
+    if (snapshot == null || !license.canWriteAt(DateTime.now().toUtc())) return;
+    final customers = await ref
+        .read(bookingRepositoryProvider)
+        .watchCustomers(snapshot.shopId)
+        .first;
+    if (!mounted) return;
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BookingFormScreen(
+          shopId: snapshot.shopId,
+          customers: customers,
+          selectedDate: DateTime.now(),
+        ),
+      ),
+    );
+    if (changed == true &&
+        mounted &&
+        ref.read(licenseControllerProvider).online) {
+      unawaited(
+        ref
+            .read(syncControllerProvider.notifier)
+            .run(
+              shopId: snapshot.shopId,
+              key: snapshot.licenseKey,
+              deviceId: snapshot.deviceId,
+            ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -104,13 +142,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             maxWidth: AppLayout.maxContentWidth,
                           ),
                           child: switch (_selectedIndex) {
-                            0 => HomeDashboard(onBookings: () => _select(1)),
-                            1 => _FeatureEmpty(
-                              title: strings.bookings,
-                              message: strings.noBookings,
-                              detail: strings.noBookingsHint,
-                              icon: Icons.calendar_month_rounded,
+                            0 => HomeDashboard(
+                              onBookings: () => _select(1),
+                              onNewBooking: _newBooking,
                             ),
+                            1 => const BookingsScreen(),
                             2 => const ItemsScreen(),
                             3 => _FeatureEmpty(
                               title: strings.money,

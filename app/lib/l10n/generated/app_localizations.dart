@@ -371,7 +371,7 @@ abstract class AppLocalizations {
   /// No description provided for @previewNotice.
   ///
   /// In en, this message translates to:
-  /// **'Booking and inventory actions will be connected in later phases.'**
+  /// **'Dispatch, finance and reports will be connected in later phases.'**
   String get previewNotice;
 
   /// No description provided for @noActivityToday.
@@ -1027,6 +1027,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This item changed on another device. Choose which copy to keep in Sync and backup.'**
   String get catalogConflict;
+
+  /// No description provided for @bookingMonthView.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get bookingMonthView;
+
+  /// No description provided for @bookingDayView.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get bookingDayView;
+
+  /// No description provided for @bookingPreviousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get bookingPreviousMonth;
+
+  /// No description provided for @bookingNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get bookingNextMonth;
+
+  /// No description provided for @bookingPreviousDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get bookingPreviousDay;
+
+  /// No description provided for @bookingNextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Next day'**
+  String get bookingNextDay;
+
+  /// No description provided for @bookingSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search customer or venue'**
+  String get bookingSearch;
+
+  /// No description provided for @bookingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get bookingStatus;
+
+  /// No description provided for @bookingAllStatuses.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get bookingAllStatuses;
+
+  /// No description provided for @bookingDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get bookingDraft;
+
+  /// No description provided for @bookingConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get bookingConfirmed;
+
+  /// No description provided for @bookingDispatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatched'**
+  String get bookingDispatched;
+
+  /// No description provided for @bookingReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get bookingReturned;
+
+  /// No description provided for @bookingClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get bookingClosed;
+
+  /// No description provided for @bookingCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get bookingCancelled;
+
+  /// No description provided for @bookingCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get bookingCustomer;
+
+  /// No description provided for @bookingNewCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'New customer'**
+  String get bookingNewCustomer;
+
+  /// No description provided for @bookingCustomerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer name'**
+  String get bookingCustomerName;
+
+  /// No description provided for @bookingEventType.
+  ///
+  /// In en, this message translates to:
+  /// **'Event type'**
+  String get bookingEventType;
+
+  /// No description provided for @bookingWedding.
+  ///
+  /// In en, this message translates to:
+  /// **'Wedding'**
+  String get bookingWedding;
+
+  /// No description provided for @bookingMundan.
+  ///
+  /// In en, this message translates to:
+  /// **'Mundan'**
+  String get bookingMundan;
+
+  /// No description provided for @bookingFeast.
+  ///
+  /// In en, this message translates to:
+  /// **'Feast'**
+  String get bookingFeast;
+
+  /// No description provided for @bookingOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get bookingOther;
+
+  /// No description provided for @bookingVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue or address'**
+  String get bookingVenue;
+
+  /// No description provided for @bookingStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Event start'**
+  String get bookingStart;
+
+  /// No description provided for @bookingEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Event end'**
+  String get bookingEnd;
+
+  /// No description provided for @bookingDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery date and time (optional)'**
+  String get bookingDelivery;
+
+  /// No description provided for @bookingExpectedReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected return (optional)'**
+  String get bookingExpectedReturn;
+
+  /// No description provided for @bookingClearDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear delivery time'**
+  String get bookingClearDelivery;
+
+  /// No description provided for @bookingClearReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear return time'**
+  String get bookingClearReturn;
+
+  /// No description provided for @bookingNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get bookingNotes;
+
+  /// No description provided for @bookingSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save booking'**
+  String get bookingSave;
+
+  /// No description provided for @bookingEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit or reschedule'**
+  String get bookingEdit;
+
+  /// No description provided for @bookingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get bookingConfirm;
+
+  /// No description provided for @bookingCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel booking'**
+  String get bookingCancel;
+
+  /// No description provided for @bookingCancelReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation reason'**
+  String get bookingCancelReason;
+
+  /// No description provided for @bookingDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete booking'**
+  String get bookingDelete;
+
+  /// No description provided for @bookingDeleteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this booking from the calendar?'**
+  String get bookingDeleteHint;
+
+  /// No description provided for @bookingInvalidDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the event and return dates.'**
+  String get bookingInvalidDates;
+
+  /// No description provided for @bookingSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this booking. Check its details and try again.'**
+  String get bookingSaveFailed;
+
+  /// No description provided for @bookingConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking changed on another device. Choose which copy to keep.'**
+  String get bookingConflict;
 
   /// No description provided for @cancel.
   ///

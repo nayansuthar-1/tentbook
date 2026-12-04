@@ -10,6 +10,7 @@ import '../../core/app_format.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../onboarding/license_controller.dart';
 import '../items/catalog_repository.dart';
+import '../bookings/booking_repository.dart';
 import 'backup_service.dart';
 import 'sync_controller.dart';
 import 'sync_repository.dart';
@@ -25,6 +26,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
   SyncCounts? _counts;
   List<PendingCustomer> _conflicts = [];
   List<PendingItem> _itemConflicts = [];
+  List<PendingBooking> _bookingConflicts = [];
   bool _working = false;
 
   @override
@@ -42,11 +44,15 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     final itemConflicts = await ref
         .read(catalogRepositoryProvider)
         .conflicts(shopId);
+    final bookingConflicts = await ref
+        .read(bookingRepositoryProvider)
+        .conflicts(shopId);
     if (mounted) {
       setState(() {
         _counts = counts;
         _conflicts = conflicts;
         _itemConflicts = itemConflicts;
+        _bookingConflicts = bookingConflicts;
       });
     }
   }
@@ -305,6 +311,49 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
                         children: [
                           Text(
                             pending.item.name,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              OutlinedButton(
+                                onPressed: disabled || !writable
+                                    ? null
+                                    : () => _resolve(
+                                        pending.row.sequence,
+                                        keepLocal: false,
+                                      ),
+                                child: Text(strings.useServerCopy),
+                              ),
+                              FilledButton(
+                                onPressed: disabled || !writable
+                                    ? null
+                                    : () => _resolve(
+                                        pending.row.sequence,
+                                        keepLocal: true,
+                                      ),
+                                child: Text(strings.keepMyChanges),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+              if (_bookingConflicts.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Text(strings.bookingConflict),
+                for (final pending in _bookingConflicts)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${pending.booking.eventStartDate} · ${pending.booking.venue ?? strings.bookings}',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           const SizedBox(height: 10),

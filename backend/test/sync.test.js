@@ -122,6 +122,58 @@ test('sync replays tenant changes, rejects stale writes, and keeps tombstones',
       assert.equal((await request('/v1/sync/push', 'POST', { changes: [
         { ...item, id: randomUUID(), data: { ...item.data, stockQuantity: -1 } },
       ] }, authA)).status, 400);
+      const bookingCustomerId = randomUUID();
+      const bookingCustomer = { entityType: 'customer', id: bookingCustomerId,
+        baseVersion: 0, operation: 'upsert',
+        data: { name: 'Meera', phone: '9876543210', address: 'Village' } };
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [bookingCustomer] }, authA)).body.results[0].status, 'applied');
+      const bookingId = randomUUID();
+      const booking = { entityType: 'booking', id: bookingId,
+        baseVersion: 0, operation: 'upsert', data: {
+          customerId: bookingCustomerId, venue: 'Village hall', eventType: 'wedding',
+          eventStartDate: '2027-01-10', eventEndDate: '2027-01-12',
+          deliveryAt: '2027-01-09T10:00:00.000Z',
+          expectedReturnAt: '2027-01-13T10:00:00.000Z',
+          status: 'draft', cancellationReason: null, notes: null,
+        } };
+      const bookingCreated = await request('/v1/sync/push', 'POST',
+        { changes: [booking] }, authA);
+      assert.equal(bookingCreated.body.results[0].status, 'applied');
+      const bookingVersion = bookingCreated.body.results[0].version;
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [booking] }, authA)).body.results[0].version, bookingVersion);
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [booking] }, authB)).body.results[0].status, 'conflict');
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...booking, id: randomUUID(), data: { ...booking.data,
+          eventEndDate: '2027-01-09' },
+      }] }, authA)).status, 400);
+      const confirmed = await request('/v1/sync/push', 'POST', { changes: [{
+        ...booking, baseVersion: bookingVersion,
+        data: { ...booking.data, status: 'confirmed' },
+      }] }, authA);
+      assert.equal(confirmed.body.results[0].status, 'applied');
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...booking, baseVersion: bookingVersion,
+        data: { ...booking.data, venue: 'Stale venue' },
+      }] }, authA)).body.results[0].status, 'conflict');
+      const confirmedVersion = confirmed.body.results[0].version;
+      const cancelled = await request('/v1/sync/push', 'POST', { changes: [{
+        ...booking, baseVersion: confirmedVersion,
+        data: { ...booking.data, status: 'cancelled',
+          cancellationReason: 'Event postponed' },
+      }] }, authA);
+      assert.equal(cancelled.body.results[0].status, 'applied');
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...booking, baseVersion: cancelled.body.results[0].version,
+        data: { ...booking.data, status: 'draft' },
+      }] }, authA)).body.results[0].status, 'conflict');
+      const bookingFeed = (await request('/v1/sync/pull?cursor=0', 'GET',
+        undefined, authA)).body.changes.filter((row) => row.id === bookingId);
+      assert.equal(bookingFeed.at(-1).data.cancellationReason, 'Event postponed');
+      assert.equal((await request('/v1/sync/pull?cursor=0', 'GET',
+        undefined, authB)).body.changes.some((row) => row.id === bookingId), false);
       const license = (await request(`/v1/admin/shops/${shopA}/licenses`, 'GET', undefined, admin)).body.licenses[0];
       assert.equal((await request(`/v1/admin/shops/${shopA}/licenses/${license.id}/devices/${license.devices[0].id}/unbind`,
         'POST', undefined, admin)).status, 204);

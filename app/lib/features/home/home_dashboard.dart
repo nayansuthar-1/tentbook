@@ -1,13 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../core/widgets/tent_widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../bookings/booking_repository.dart';
+import '../bookings/bookings_screen.dart';
+import '../onboarding/license_controller.dart';
 
-class HomeDashboard extends StatelessWidget {
-  const HomeDashboard({super.key, required this.onBookings});
+class HomeDashboard extends ConsumerWidget {
+  const HomeDashboard({
+    super.key,
+    required this.onBookings,
+    required this.onNewBooking,
+  });
   final VoidCallback onBookings;
+  final VoidCallback onNewBooking;
 
   void _showPreviewNotice(BuildContext context) {
     final strings = AppLocalizations.of(context);
@@ -17,8 +26,10 @@ class HomeDashboard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
+    final license = ref.watch(licenseControllerProvider);
+    final shopId = license.snapshot?.shopId;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
       children: [
@@ -94,16 +105,56 @@ class HomeDashboard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        EmptyStateCard(
-          title: strings.noUpcomingBookings,
-          message: strings.noUpcomingHint,
-          icon: Icons.event_available_rounded,
-        ),
+        if (shopId != null)
+          StreamBuilder(
+            stream: ref.read(bookingRepositoryProvider).watchBookings(shopId),
+            builder: (context, snapshot) {
+              final today = DateTime.now();
+              final key =
+                  '${today.year.toString().padLeft(4, '0')}-'
+                  '${today.month.toString().padLeft(2, '0')}-'
+                  '${today.day.toString().padLeft(2, '0')}';
+              final upcoming = (snapshot.data ?? [])
+                  .where(
+                    (booking) =>
+                        booking.status != 'cancelled' &&
+                        booking.eventEndDate.compareTo(key) >= 0,
+                  )
+                  .take(3)
+                  .toList();
+              if (upcoming.isEmpty) {
+                return EmptyStateCard(
+                  title: strings.noUpcomingBookings,
+                  message: strings.noUpcomingHint,
+                  icon: Icons.event_available_rounded,
+                );
+              }
+              return Card(
+                child: Column(
+                  children: [
+                    for (final booking in upcoming)
+                      ListTile(
+                        leading: const Icon(Icons.event_available_rounded),
+                        title: Text(
+                          '${booking.eventStartDate} · ${booking.venue ?? strings.bookings}',
+                        ),
+                        subtitle: Text(
+                          bookingStatusLabel(strings, booking.status),
+                        ),
+                        onTap: onBookings,
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
         const SizedBox(height: 18),
         LayoutBuilder(
           builder: (context, constraints) {
             final newBooking = FilledButton.icon(
-              onPressed: () => _showPreviewNotice(context),
+              onPressed: license.canWriteAt(DateTime.now().toUtc())
+                  ? onNewBooking
+                  : null,
               icon: const Icon(Icons.add_rounded),
               label: Text(strings.newBooking),
             );

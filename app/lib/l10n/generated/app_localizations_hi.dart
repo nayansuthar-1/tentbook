@@ -149,7 +149,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get previewNotice =>
-      'बुकिंग और सामान की सुविधाएँ अगले चरणों में जुड़ेंगी।';
+      'भेजने, पैसों और रिपोर्ट की सुविधाएँ अगले चरणों में जुड़ेंगी।';
 
   @override
   String get noActivityToday => 'आज कोई काम तय नहीं है';
@@ -499,6 +499,131 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get catalogConflict =>
       'यह सामान दूसरे डिवाइस पर बदला गया। सिंक और बैकअप में तय करें कि कौन सी प्रति रखनी है।';
+
+  @override
+  String get bookingMonthView => 'महीना';
+
+  @override
+  String get bookingDayView => 'दिन';
+
+  @override
+  String get bookingPreviousMonth => 'पिछला महीना';
+
+  @override
+  String get bookingNextMonth => 'अगला महीना';
+
+  @override
+  String get bookingPreviousDay => 'पिछला दिन';
+
+  @override
+  String get bookingNextDay => 'अगला दिन';
+
+  @override
+  String get bookingSearch => 'ग्राहक या स्थान खोजें';
+
+  @override
+  String get bookingStatus => 'स्थिति';
+
+  @override
+  String get bookingAllStatuses => 'सभी स्थितियाँ';
+
+  @override
+  String get bookingDraft => 'प्रारूप';
+
+  @override
+  String get bookingConfirmed => 'पक्की';
+
+  @override
+  String get bookingDispatched => 'भेजी गई';
+
+  @override
+  String get bookingReturned => 'वापस आई';
+
+  @override
+  String get bookingClosed => 'बंद';
+
+  @override
+  String get bookingCancelled => 'रद्द';
+
+  @override
+  String get bookingCustomer => 'ग्राहक';
+
+  @override
+  String get bookingNewCustomer => 'नया ग्राहक';
+
+  @override
+  String get bookingCustomerName => 'ग्राहक का नाम';
+
+  @override
+  String get bookingEventType => 'कार्यक्रम';
+
+  @override
+  String get bookingWedding => 'शादी';
+
+  @override
+  String get bookingMundan => 'मुंडन';
+
+  @override
+  String get bookingFeast => 'भोज';
+
+  @override
+  String get bookingOther => 'अन्य';
+
+  @override
+  String get bookingVenue => 'कार्यक्रम का स्थान या पता';
+
+  @override
+  String get bookingStart => 'शुरू होने की तारीख';
+
+  @override
+  String get bookingEnd => 'समाप्ति की तारीख';
+
+  @override
+  String get bookingDelivery => 'सामान भेजने की तारीख और समय (वैकल्पिक)';
+
+  @override
+  String get bookingExpectedReturn => 'वापसी की अपेक्षित तारीख (वैकल्पिक)';
+
+  @override
+  String get bookingClearDelivery => 'भेजने का समय हटाएँ';
+
+  @override
+  String get bookingClearReturn => 'वापसी का समय हटाएँ';
+
+  @override
+  String get bookingNotes => 'नोट्स';
+
+  @override
+  String get bookingSave => 'बुकिंग सहेजें';
+
+  @override
+  String get bookingEdit => 'बदलें या तारीख बदलें';
+
+  @override
+  String get bookingConfirm => 'पुष्टि करें';
+
+  @override
+  String get bookingCancel => 'बुकिंग रद्द करें';
+
+  @override
+  String get bookingCancelReason => 'रद्द करने का कारण';
+
+  @override
+  String get bookingDelete => 'बुकिंग हटाएँ';
+
+  @override
+  String get bookingDeleteHint => 'इस बुकिंग को कैलेंडर से हटाएँ?';
+
+  @override
+  String get bookingInvalidDates => 'कार्यक्रम और वापसी की तारीख जाँचें।';
+
+  @override
+  String get bookingSaveFailed =>
+      'बुकिंग सहेज नहीं पाए। जानकारी जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get bookingConflict =>
+      'यह बुकिंग दूसरे डिवाइस पर बदली गई है। कौन सी प्रति रखनी है, चुनें।';
 
   @override
   String get cancel => 'रद्द करें';

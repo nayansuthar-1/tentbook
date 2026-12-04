@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../profile/business_profile.dart';
 import '../items/catalog_repository.dart';
+import '../bookings/booking_repository.dart';
 import 'sync_repository.dart';
 
 class SyncStatus {
@@ -238,6 +239,69 @@ class SyncController extends Notifier<SyncStatus> {
             );
           } else {
             throw const FormatException('Item sync response status');
+          }
+        }
+      }
+      final bookings = ref.read(bookingRepositoryProvider);
+      for (var batch = 0; batch < 1000; batch++) {
+        final pending = await bookings.pending(shopId);
+        if (pending.isEmpty) break;
+        if (batch == 999) {
+          throw const FormatException('Too many booking batches');
+        }
+        final changes = pending.map((entry) {
+          final booking = entry.booking;
+          return <String, dynamic>{
+            'entityType': 'booking',
+            'id': booking.id,
+            'baseVersion': booking.serverVersion,
+            'operation': entry.row.operation,
+            if (entry.row.operation == 'upsert')
+              'data': {
+                'customerId': booking.customerId,
+                'venue': booking.venue,
+                'eventType': booking.eventType,
+                'eventStartDate': booking.eventStartDate,
+                'eventEndDate': booking.eventEndDate,
+                'deliveryAt': booking.deliveryAt?.toUtc().toIso8601String(),
+                'expectedReturnAt': booking.expectedReturnAt
+                    ?.toUtc()
+                    .toIso8601String(),
+                'status': booking.status,
+                'cancellationReason': booking.cancellationReason,
+                'notes': booking.notes,
+              },
+          };
+        }).toList();
+        attemptedSequence = pending.first.row.sequence;
+        final results = await gateway.push(key, deviceId, changes);
+        attemptedSequence = null;
+        if (results.length != pending.length) {
+          throw const FormatException('Booking sync response length');
+        }
+        for (var index = 0; index < pending.length; index++) {
+          final entry = pending[index];
+          final result = results[index];
+          if (result['id'] != entry.booking.id) {
+            throw const FormatException('Booking sync response ID');
+          }
+          if (result['status'] == 'applied') {
+            await repository.markApplied(
+              shopId,
+              entry.row.sequence,
+              bookingId: entry.booking.id,
+              version: result['version'] as int,
+            );
+          } else if (result['status'] == 'conflict') {
+            await repository.markConflict(
+              shopId,
+              entry.row.sequence,
+              entry.booking.id,
+              result['version'] as int,
+              entityType: 'booking',
+            );
+          } else {
+            throw const FormatException('Booking sync response status');
           }
         }
       }

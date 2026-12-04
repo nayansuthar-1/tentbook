@@ -149,7 +149,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get previewNotice =>
-      'Booking and inventory actions will be connected in later phases.';
+      'Dispatch, finance and reports will be connected in later phases.';
 
   @override
   String get noActivityToday => 'Nothing scheduled today';
@@ -500,6 +500,131 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get catalogConflict =>
       'This item changed on another device. Choose which copy to keep in Sync and backup.';
+
+  @override
+  String get bookingMonthView => 'Month';
+
+  @override
+  String get bookingDayView => 'Day';
+
+  @override
+  String get bookingPreviousMonth => 'Previous month';
+
+  @override
+  String get bookingNextMonth => 'Next month';
+
+  @override
+  String get bookingPreviousDay => 'Previous day';
+
+  @override
+  String get bookingNextDay => 'Next day';
+
+  @override
+  String get bookingSearch => 'Search customer or venue';
+
+  @override
+  String get bookingStatus => 'Status';
+
+  @override
+  String get bookingAllStatuses => 'All statuses';
+
+  @override
+  String get bookingDraft => 'Draft';
+
+  @override
+  String get bookingConfirmed => 'Confirmed';
+
+  @override
+  String get bookingDispatched => 'Dispatched';
+
+  @override
+  String get bookingReturned => 'Returned';
+
+  @override
+  String get bookingClosed => 'Closed';
+
+  @override
+  String get bookingCancelled => 'Cancelled';
+
+  @override
+  String get bookingCustomer => 'Customer';
+
+  @override
+  String get bookingNewCustomer => 'New customer';
+
+  @override
+  String get bookingCustomerName => 'Customer name';
+
+  @override
+  String get bookingEventType => 'Event type';
+
+  @override
+  String get bookingWedding => 'Wedding';
+
+  @override
+  String get bookingMundan => 'Mundan';
+
+  @override
+  String get bookingFeast => 'Feast';
+
+  @override
+  String get bookingOther => 'Other';
+
+  @override
+  String get bookingVenue => 'Venue or address';
+
+  @override
+  String get bookingStart => 'Event start';
+
+  @override
+  String get bookingEnd => 'Event end';
+
+  @override
+  String get bookingDelivery => 'Delivery date and time (optional)';
+
+  @override
+  String get bookingExpectedReturn => 'Expected return (optional)';
+
+  @override
+  String get bookingClearDelivery => 'Clear delivery time';
+
+  @override
+  String get bookingClearReturn => 'Clear return time';
+
+  @override
+  String get bookingNotes => 'Notes';
+
+  @override
+  String get bookingSave => 'Save booking';
+
+  @override
+  String get bookingEdit => 'Edit or reschedule';
+
+  @override
+  String get bookingConfirm => 'Confirm';
+
+  @override
+  String get bookingCancel => 'Cancel booking';
+
+  @override
+  String get bookingCancelReason => 'Cancellation reason';
+
+  @override
+  String get bookingDelete => 'Delete booking';
+
+  @override
+  String get bookingDeleteHint => 'Remove this booking from the calendar?';
+
+  @override
+  String get bookingInvalidDates => 'Check the event and return dates.';
+
+  @override
+  String get bookingSaveFailed =>
+      'Could not save this booking. Check its details and try again.';
+
+  @override
+  String get bookingConflict =>
+      'This booking changed on another device. Choose which copy to keep.';
 
   @override
   String get cancel => 'Cancel';

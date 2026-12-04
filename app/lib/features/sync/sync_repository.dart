@@ -177,6 +177,7 @@ class SyncRepository {
     int sequence, {
     String? customerId,
     String? itemId,
+    String? bookingId,
     int? version,
   }) => database.transaction(() async {
     await (database.delete(database.syncOutbox)
@@ -212,6 +213,21 @@ class SyncRepository {
             .write(LocalItemsCompanion(serverVersion: Value(version)));
       }
     }
+    if (bookingId != null && version != null) {
+      final newer =
+          await (database.select(database.syncOutbox)..where(
+                (t) =>
+                    t.shopId.equals(shopId) &
+                    t.entityType.equals('booking') &
+                    t.entityId.equals(bookingId),
+              ))
+              .getSingleOrNull();
+      if (newer != null) {
+        await (database.update(database.localBookings)
+              ..where((t) => t.shopId.equals(shopId) & t.id.equals(bookingId)))
+            .write(LocalBookingsCompanion(serverVersion: Value(version)));
+      }
+    }
   });
 
   Future<void> markConflict(
@@ -225,6 +241,10 @@ class SyncRepository {
       await (database.update(database.localItems)
             ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
           .write(LocalItemsCompanion(serverVersion: Value(version)));
+    } else if (entityType == 'booking') {
+      await (database.update(database.localBookings)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
+          .write(LocalBookingsCompanion(serverVersion: Value(version)));
     } else {
       await (database.update(database.localCustomers)
             ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
@@ -347,6 +367,51 @@ class SyncRepository {
                 lossChargeRupees: data['lossChargeRupees'] as int,
                 imagePath: Value(data['imagePath'] as String?),
                 isActive: Value(data['isActive'] as bool),
+                createdAt: DateTime.parse(data['createdAt'] as String),
+                updatedAt: DateTime.parse(data['updatedAt'] as String),
+                deletedAt: Value(
+                  data['deletedAt'] == null
+                      ? null
+                      : DateTime.parse(data['deletedAt'] as String),
+                ),
+                serverVersion: Value(version),
+              ),
+            );
+      } else if (type == 'booking') {
+        await database
+            .into(database.localBookings)
+            .insertOnConflictUpdate(
+              LocalBookingsCompanion.insert(
+                id: id,
+                shopId: shopId,
+                customerId: data['customerId'] as String,
+                venue: Value(data['venue'] as String?),
+                eventType: data['eventType'] as String,
+                eventStartDate: data['eventStartDate'] as String,
+                eventEndDate: data['eventEndDate'] as String,
+                deliveryAt: Value(
+                  data['deliveryAt'] == null
+                      ? null
+                      : DateTime.parse(data['deliveryAt'] as String),
+                ),
+                expectedReturnAt: Value(
+                  data['expectedReturnAt'] == null
+                      ? null
+                      : DateTime.parse(data['expectedReturnAt'] as String),
+                ),
+                status: data['status'] as String,
+                cancellationReason: Value(
+                  data['cancellationReason'] as String?,
+                ),
+                notes: Value(data['notes'] as String?),
+                extraChargesRupees: Value(
+                  (data['extraChargesRupees'] as num).toInt(),
+                ),
+                discountRupees: Value((data['discountRupees'] as num).toInt()),
+                gstEnabled: Value(data['gstEnabled'] as bool),
+                gstBasisPoints: Value(data['gstBasisPoints'] as int),
+                dueDate: Value(data['dueDate'] as String?),
+                createdByStaffId: Value(data['createdByStaffId'] as String?),
                 createdAt: DateTime.parse(data['createdAt'] as String),
                 updatedAt: DateTime.parse(data['updatedAt'] as String),
                 deletedAt: Value(
