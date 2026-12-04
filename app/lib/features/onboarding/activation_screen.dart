@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/widgets/tent_widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'license_controller.dart';
+import 'license_status_card.dart';
 
-class ActivationScreen extends StatefulWidget {
+class ActivationScreen extends ConsumerStatefulWidget {
   const ActivationScreen({super.key});
 
   @override
-  State<ActivationScreen> createState() => _ActivationScreenState();
+  ConsumerState<ActivationScreen> createState() => _ActivationScreenState();
 }
 
-class _ActivationScreenState extends State<ActivationScreen> {
+class _ActivationScreenState extends ConsumerState<ActivationScreen> {
   final _form = GlobalKey<FormState>();
   final _licenseKey = TextEditingController();
   final _phone = TextEditingController();
@@ -24,23 +27,28 @@ class _ActivationScreenState extends State<ActivationScreen> {
     super.dispose();
   }
 
-  void _previewActivation() {
+  Future<void> _activate() async {
     if (!_form.currentState!.validate()) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).activationPending)),
-    );
+    final success = await ref
+        .read(licenseControllerProvider.notifier)
+        .activate(_licenseKey.text.trim().toUpperCase(), _phone.text.trim());
+    if (success && mounted) context.go('/');
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
+    final license = ref.watch(licenseControllerProvider);
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: () => context.go('/'),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
+        automaticallyImplyLeading: false,
+        leading: license.snapshot == null
+            ? null
+            : IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => context.go('/'),
+                icon: const Icon(Icons.arrow_back_rounded),
+              ),
         actions: [
           IconButton(
             tooltip: strings.language,
@@ -91,10 +99,21 @@ class _ActivationScreenState extends State<ActivationScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (license.snapshot != null) ...[
+                          LicenseStatusCard(
+                            state: license,
+                            onCheck: () => ref
+                                .read(licenseControllerProvider.notifier)
+                                .refresh(),
+                          ),
+                          const SizedBox(height: 24),
+                        ],
                         const Center(child: BrandBadge(size: 72)),
                         const SizedBox(height: 24),
                         Text(
-                          strings.activateTitle,
+                          license.snapshot == null
+                              ? strings.activateTitle
+                              : strings.useAnotherLicense,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
@@ -109,14 +128,18 @@ class _ActivationScreenState extends State<ActivationScreen> {
                         TextFormField(
                           controller: _licenseKey,
                           textCapitalization: TextCapitalization.characters,
+                          autocorrect: false,
+                          maxLength: 39,
                           decoration: InputDecoration(
                             labelText: strings.licenseKey,
                             hintText: strings.licenseKeyHint,
                           ),
                           validator: (value) =>
-                              value == null || value.trim().isEmpty
-                              ? strings.requiredField
-                              : null,
+                              RegExp(
+                                r'^TB-(?:[A-F0-9]{8}-){3}[A-F0-9]{8}$',
+                              ).hasMatch((value ?? '').trim().toUpperCase())
+                              ? null
+                              : strings.invalidKey,
                         ),
                         const SizedBox(height: 18),
                         TextFormField(
@@ -128,35 +151,37 @@ class _ActivationScreenState extends State<ActivationScreen> {
                             hintText: strings.phoneHint,
                           ),
                           validator: (value) {
-                            final digits = (value ?? '').replaceAll(
-                              RegExp(r'\D'),
-                              '',
-                            );
-                            return digits.length == 10 ||
-                                    (digits.length == 12 &&
-                                        digits.startsWith('91'))
+                            final phone = (value ?? '').trim();
+                            final digits = phone.replaceAll(RegExp(r'\D'), '');
+                            return RegExp(
+                                      r'^\+?[0-9 -]{7,20}$',
+                                    ).hasMatch(phone) &&
+                                    digits.length >= 7 &&
+                                    digits.length <= 15
                                 ? null
-                                : strings.invalidPhone;
+                                : strings.phoneValidation;
                           },
                         ),
                         const SizedBox(height: 22),
                         FilledButton(
-                          onPressed: _previewActivation,
+                          onPressed: license.checking ? null : _activate,
                           child: Text(strings.activate),
                         ),
+                        if (license.error != null) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            licenseMessage(strings, license.error),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         Text(
                           strings.internetNeeded,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: AppColors.muted),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          strings.designPreview,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: AppColors.orange),
                         ),
                       ],
                     ),

@@ -1,6 +1,7 @@
 import express from 'express';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
+import { publicProfile } from './app_profile.js';
 
 const id = z.uuid();
 const instant = z.iso.datetime({ offset: true });
@@ -254,7 +255,10 @@ export function sellerBillingRouter(pool, requireAdmin, authLimit) {
     const input = activationInput.parse(req.body);
     const result = await transaction(pool, async (client) => {
       const found = await client.query(`SELECT l.id, l.shop_id, l.license_type, l.status, l.starts_at,
-        l.expires_at, l.grace_days, s.phone FROM licenses l JOIN shops s ON s.id = l.shop_id
+        l.expires_at, l.grace_days, s.id AS profile_id, s.shop_name, s.owner_name,
+        s.phone, s.address, s.gstin, s.upi_id, s.logo_path, s.invoice_footer,
+        s.invoice_terms, s.created_at AS profile_created_at, s.updated_at AS profile_updated_at
+        FROM licenses l JOIN shops s ON s.id = l.shop_id
         WHERE l.key_hash = $1 AND l.deleted_at IS NULL AND s.deleted_at IS NULL FOR UPDATE OF l`, [digest(input.licenseKey)]);
       if (!found.rowCount) return { valid: false, reason: 'invalid_key' };
       const license = found.rows[0];
@@ -281,7 +285,9 @@ export function sellerBillingRouter(pool, requireAdmin, authLimit) {
           app_version, last_check_at) VALUES ($1, $2, $3, $4, $5, $6, now())`,
         [license.shop_id, license.id, deviceHash, input.deviceLabel || null, input.platform, input.appVersion || null]);
       }
-      return { ...details, valid: true, deviceBound: true };
+      return { ...details, valid: true, deviceBound: true,
+        profile: publicProfile({ ...license, id: license.profile_id,
+          created_at: license.profile_created_at, updated_at: license.profile_updated_at }) };
     });
     res.json(result);
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,38 +8,105 @@ import 'core/app_theme.dart';
 import 'core/localization/locale_controller.dart';
 import 'features/home/home_screen.dart';
 import 'features/onboarding/activation_screen.dart';
+import 'features/onboarding/license_controller.dart';
+import 'features/profile/profile_screen.dart';
 import 'l10n/generated/app_localizations.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final store = PreferencesLocaleStore();
   final initialLanguage = await loadInitialLanguage(store);
+  final activationStore = SecureActivationStore();
+  LicenseSnapshot? initialLicense;
+  try {
+    initialLicense = await activationStore.readSnapshot();
+  } catch (_) {
+    initialLicense = null;
+  }
   runApp(
     ProviderScope(
       overrides: [
         localeStoreProvider.overrideWithValue(store),
         initialLanguageProvider.overrideWithValue(initialLanguage),
+        activationStoreProvider.overrideWithValue(activationStore),
+        initialLicenseProvider.overrideWithValue(initialLicense),
       ],
       child: const TentBookApp(),
     ),
   );
 }
 
-class TentBookApp extends ConsumerWidget {
+class TentBookApp extends ConsumerStatefulWidget {
   const TentBookApp({super.key});
+
+  @override
+  ConsumerState<TentBookApp> createState() => _TentBookAppState();
+}
+
+class _TentBookAppState extends ConsumerState<TentBookApp>
+    with WidgetsBindingObserver {
+  Timer? _refreshTimer;
+  Timer? _tickTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(licenseControllerProvider.notifier).refresh();
+    });
+    _refreshTimer = Timer.periodic(const Duration(minutes: 15), (_) {
+      ref.read(licenseControllerProvider.notifier).refresh();
+    });
+    _tickTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      ref.read(licenseControllerProvider.notifier).tick();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(licenseControllerProvider.notifier).refresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    _tickTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   static final _router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+      GoRoute(
+        path: '/',
+        builder: (context, state) => Consumer(
+          builder: (context, ref, _) =>
+              ref.watch(licenseControllerProvider).snapshot == null
+              ? const ActivationScreen()
+              : const HomeScreen(),
+        ),
+      ),
       GoRoute(
         path: '/activate',
         builder: (context, state) => const ActivationScreen(),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => Consumer(
+          builder: (context, ref, _) =>
+              ref.watch(licenseControllerProvider).snapshot == null
+              ? const ActivationScreen()
+              : const ProfileScreen(),
+        ),
       ),
     ],
   );
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
+  Widget build(BuildContext context) => MaterialApp.router(
     onGenerateTitle: (context) => AppLocalizations.of(context).appName,
     theme: AppTheme.light,
     routerConfig: _router,

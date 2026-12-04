@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tentbook_app/core/database/app_database.dart';
 import 'package:tentbook_app/core/localization/locale_controller.dart';
+import 'package:tentbook_app/features/onboarding/license_controller.dart';
+import 'package:tentbook_app/features/profile/business_profile.dart';
 import 'package:tentbook_app/main.dart';
 
 class _MemoryLocaleStore implements LocaleStore {
@@ -14,6 +16,35 @@ class _MemoryLocaleStore implements LocaleStore {
 
   @override
   Future<void> writeCode(String code) async => this.code = code;
+}
+
+class _MemoryActivationStore implements ActivationStore {
+  _MemoryActivationStore(this.snapshot);
+  LicenseSnapshot? snapshot;
+
+  @override
+  Future<LicenseSnapshot?> readSnapshot() async => snapshot;
+  @override
+  Future<void> writeSnapshot(LicenseSnapshot value) async => snapshot = value;
+  @override
+  Future<String> getOrCreateDeviceId() async => 'test-device-123';
+}
+
+class _OfflineGateway implements LicenseGateway {
+  @override
+  Future<LicenseVerification> activate(
+    String key,
+    String phone,
+    String deviceId,
+  ) async => throw LicenseNetworkException();
+  @override
+  Future<LicenseVerification> check(LicenseSnapshot snapshot) async =>
+      throw LicenseNetworkException();
+  @override
+  Future<BusinessProfile> updateProfile(
+    LicenseSnapshot snapshot,
+    BusinessProfile profile,
+  ) async => throw LicenseNetworkException();
 }
 
 void main() {
@@ -35,6 +66,21 @@ void main() {
 
   testWidgets('bilingual shell fits phone and desktop', (tester) async {
     final store = _MemoryLocaleStore();
+    final now = DateTime.now().toUtc();
+    final activation = _MemoryActivationStore(
+      LicenseSnapshot(
+        licenseKey: 'TB-AAAAAAAA-BBBBBBBB-CCCCCCCC-DDDDDDDD',
+        phone: '9876543210',
+        deviceId: 'test-device-123',
+        shopId: 'shop-1',
+        licenseType: 'lifetime',
+        startsAt: DateTime.utc(2025),
+        expiresAt: null,
+        graceDays: 7,
+        checkedAt: now,
+        lastObservedAt: now,
+      ),
+    );
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     tester.view.devicePixelRatio = 1;
@@ -44,6 +90,9 @@ void main() {
         overrides: [
           localeStoreProvider.overrideWithValue(store),
           initialLanguageProvider.overrideWithValue('en'),
+          activationStoreProvider.overrideWithValue(activation),
+          initialLicenseProvider.overrideWithValue(activation.snapshot),
+          licenseGatewayProvider.overrideWithValue(_OfflineGateway()),
         ],
         child: const TentBookApp(),
       ),
@@ -67,9 +116,14 @@ void main() {
 
     await tester.tap(find.text('और').first);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('लाइसेंस चालू करें'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.text('लाइसेंस चालू करें').first);
     await tester.pumpAndSettle();
-    expect(find.text('TentBook शुरू करें'), findsOneWidget);
+    expect(find.text('दूसरा लाइसेंस उपयोग करें'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));

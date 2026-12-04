@@ -24,7 +24,7 @@ Use a separate development database. Keep `DATABASE_URL`, `JWT_ACCESS_SECRET`, a
 Set-Location backend
 $env:DATABASE_URL='postgresql://USER:PASSWORD@HOST:PORT/DATABASE?sslmode=require'
 $env:JWT_ACCESS_SECRET='replace-with-at-least-32-random-bytes'
-$env:ALLOWED_ORIGINS='http://localhost:8081'
+$env:ALLOWED_ORIGINS='http://localhost:8080,http://localhost:8081'
 npm.cmd run migrate
 $env:ADMIN_EMAIL='admin@example.com'
 $env:ADMIN_PASSWORD='replace-with-a-unique-password-of-at-least-12-characters'
@@ -39,7 +39,13 @@ The bootstrap command creates or resets the named super admin; run it only when 
 
 Run `npm.cmd run migrate --workspace backend` after updating the backend. Migration 005 permits one current license and one bound device per license. The admin console has **Licenses** and **Payments** sections. Choose a customer first. Issue a lifetime or subscription license with a start date, optional expiry and offline grace days. The key appears once and only its SHA-256 hash is stored. Renewal changes expiry and grace days; a revoked license cannot be renewed, but a new license can be issued. Regenerating a key invalidates the old key and unbinds devices. Unbinding permits activation on a replacement device.
 
-The API provides `GET/POST /v1/admin/shops/:id/licenses`, `PATCH /v1/admin/shops/:id/licenses/:licenseId`, and `POST` actions for `revoke`, `regenerate` and `devices/:deviceId/unbind`. `POST /v1/licenses/activate` and `POST /v1/licenses/check` accept `licenseKey`, owner `phone`, `deviceId`, `platform`, and optional `deviceLabel`/`appVersion`. Activation binds one device; check requires an existing binding. A valid response includes the shop ID, type, expiry, grace days and check time. Invalid responses include a reason such as `expired`, `revoked`, `not_started` or `device_bound`. The business app's activation UI, local license snapshot and offline grace handling are Phase 6 work.
+The API provides `GET/POST /v1/admin/shops/:id/licenses`, `PATCH /v1/admin/shops/:id/licenses/:licenseId`, and `POST` actions for `revoke`, `regenerate` and `devices/:deviceId/unbind`. `POST /v1/licenses/activate` and `POST /v1/licenses/check` accept `licenseKey`, owner `phone`, `deviceId`, `platform`, and optional `deviceLabel`/`appVersion`. Activation binds one device; check requires an existing binding. A valid response includes the shop ID, type, expiry, grace days, check time and shop profile. Invalid responses include a reason such as `expired`, `revoked`, `not_started` or `device_bound`.
+
+## Business app activation and profile (Phase 6)
+
+Run migration 006 before starting the app. Start the API with the app web origin in `ALLOWED_ORIGINS`. Issue a license in the seller console and copy its one-time key. Start the app web build with `flutter.bat run -d chrome --web-port 8080 --dart-define=API_BASE_URL=http://localhost:3000` from `app`, then enter the key and current shop phone. For an Android device connected by ADB, use `adb reverse tcp:3000 tcp:3000` and `flutter.bat run -d <device-id> --dart-define=API_BASE_URL=http://localhost:3000`. The debug Android manifest allows local HTTP; release builds should use an HTTPS API URL. Web secure storage requires HTTPS or localhost and persists per origin, so changing the origin can require reactivation.
+
+The app saves a verified license snapshot and device ID in secure storage and caches the shop profile in Drift. It checks validity at startup, on resume and every 15 minutes. Offline edits are allowed until the configured grace period ends; expiration, revocation and a finished grace period show read-only data. The web release build registers its own service worker and caches the shell and bundled assets for offline reload after an online visit; the API is excluded from this cache. **More → Business profile** edits name, owner, phone, address, GSTIN, UPI and invoice text. Offline text drafts stay in the outbox and sync after a valid check. The logo remains on this device until Phase 7 adds image sync. `GET/PATCH /v1/app/profile` require a valid license key in `Authorization: License <key>` and the bound device ID in `X-Device-ID`; tenant RLS applies to profile reads and writes. Changing the shop phone changes the phone needed for the next license check.
 
 `GET/POST /v1/admin/shops/:id/payments` lists and records manually entered charges, receipts and refunds in integer rupees. Each receipt or refund requires a payment mode; a refund cannot exceed net receipts. The balance is charges minus receipts plus refunds. History is paged at 25 entries; `GET` accepts `page`. Entries and audit events are append only. No fixed pricing is encoded.
 

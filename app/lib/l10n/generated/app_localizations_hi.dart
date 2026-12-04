@@ -149,7 +149,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get previewNotice =>
-      'यह नया डिज़ाइन दिखाता है। बुकिंग और लाइसेंस की सुविधाएँ अगले चरणों में जुड़ेंगी।';
+      'बुकिंग और सामान की सुविधाएँ अगले चरणों में जुड़ेंगी।';
 
   @override
   String get noActivityToday => 'आज कोई काम तय नहीं है';
@@ -157,4 +157,167 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get noActivityHint =>
       'बुकिंग जुड़ने पर भेजने और वापसी का काम यहाँ दिखेगा।';
+
+  @override
+  String get activationFailed =>
+      'लाइसेंस चालू नहीं हुआ। जानकारी जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get networkUnavailable =>
+      'सर्वर से संपर्क नहीं हो सका। इंटरनेट जाँचें।';
+
+  @override
+  String get invalidKey => 'यह लाइसेंस कुंजी नहीं मिली। विक्रेता से जाँचें।';
+
+  @override
+  String get phoneMismatch => 'यह फ़ोन नंबर विक्रेता के रिकॉर्ड से नहीं मिलता।';
+
+  @override
+  String get licenseRevoked =>
+      'यह लाइसेंस रद्द हो गया है। अपने TentBook विक्रेता से संपर्क करें।';
+
+  @override
+  String get licenseExpired =>
+      'इस लाइसेंस की अवधि समाप्त हो गई है। अपने TentBook विक्रेता से संपर्क करें।';
+
+  @override
+  String get licenseNotStarted => 'यह लाइसेंस अभी शुरू नहीं हुआ है।';
+
+  @override
+  String get deviceBound =>
+      'यह लाइसेंस दूसरे डिवाइस से जुड़ा है। विक्रेता से पुराना डिवाइस हटवाएँ।';
+
+  @override
+  String get deviceNotBound =>
+      'यह डिवाइस अब जुड़ा नहीं है। विक्रेता से मदद लेकर फिर चालू करें।';
+
+  @override
+  String get deviceMismatch => 'यह डिवाइस दर्ज प्लेटफ़ॉर्म से मेल नहीं खाता।';
+
+  @override
+  String get graceEnded =>
+      'ऑफ़लाइन समय समाप्त हो गया है। लाइसेंस जाँचने के लिए इंटरनेट से जुड़ें।';
+
+  @override
+  String get clockChanged =>
+      'डिवाइस की तारीख पीछे चली गई है। लाइसेंस जाँचने के लिए इंटरनेट से जुड़ें।';
+
+  @override
+  String get verificationFailed =>
+      'लाइसेंस की जाँच नहीं हो सकी। फिर कोशिश करें।';
+
+  @override
+  String get storageUnavailable =>
+      'इस डिवाइस पर लाइसेंस की जानकारी सेव नहीं हो सकी।';
+
+  @override
+  String get profileSyncFailed =>
+      'प्रोफ़ाइल यहाँ सेव है, लेकिन अभी सिंक नहीं हुई।';
+
+  @override
+  String get licenseStatus => 'लाइसेंस की स्थिति';
+
+  @override
+  String get licenseActive => 'लाइसेंस चालू है';
+
+  @override
+  String get offlineGraceStatus => 'ऑफ़लाइन काम जारी है';
+
+  @override
+  String get readOnlyStatus => 'केवल देखने की सुविधा';
+
+  @override
+  String get readOnlyHint =>
+      'आपकी सेव जानकारी देखी और कॉपी की जा सकती है। लाइसेंस सही होने तक बदलाव बंद हैं।';
+
+  @override
+  String get checkNow => 'अभी लाइसेंस जाँचें';
+
+  @override
+  String get contactSeller =>
+      'मदद के लिए अपने TentBook विक्रेता से संपर्क करें।';
+
+  @override
+  String get validUntil => 'इस तारीख तक मान्य';
+
+  @override
+  String get noExpiry => 'समाप्ति तारीख नहीं';
+
+  @override
+  String get offlineGraceDays => 'ऑफ़लाइन छूट के दिन';
+
+  @override
+  String get businessProfile => 'दुकान की प्रोफ़ाइल';
+
+  @override
+  String get businessProfileHint => 'बिल और रसीद के लिए दुकान की जानकारी।';
+
+  @override
+  String get shopName => 'दुकान का नाम';
+
+  @override
+  String get ownerName => 'मालिक का नाम';
+
+  @override
+  String get address => 'पता';
+
+  @override
+  String get gstin => 'जीएसटीआईएन (ज़रूरी नहीं)';
+
+  @override
+  String get upiId => 'यूपीआई आईडी (ज़रूरी नहीं)';
+
+  @override
+  String get invoiceFooter => 'बिल के नीचे लिखा संदेश';
+
+  @override
+  String get invoiceTerms => 'बिल की शर्तें';
+
+  @override
+  String get shopLogo => 'दुकान का लोगो';
+
+  @override
+  String get chooseLogo => 'फ़ोटो चुनें';
+
+  @override
+  String get takePhoto => 'फ़ोटो लें';
+
+  @override
+  String get removeLogo => 'लोगो हटाएँ';
+
+  @override
+  String get logoTooLarge => 'छोटी फ़ोटो चुनें (512 KB से कम)।';
+
+  @override
+  String get saveProfile => 'प्रोफ़ाइल सेव करें';
+
+  @override
+  String get profileSaved => 'इस डिवाइस पर सेव हो गया।';
+
+  @override
+  String get profilePendingSync => 'इंटरनेट मिलने पर प्रोफ़ाइल सिंक होगी।';
+
+  @override
+  String get copyProfile => 'प्रोफ़ाइल की जानकारी कॉपी करें';
+
+  @override
+  String get profileCopied => 'प्रोफ़ाइल की जानकारी कॉपी हो गई।';
+
+  @override
+  String get profileLoadFailed => 'सेव प्रोफ़ाइल नहीं खुल सकी।';
+
+  @override
+  String get noProfile => 'इस डिवाइस पर अभी प्रोफ़ाइल सेव नहीं है।';
+
+  @override
+  String get retry => 'फिर कोशिश करें';
+
+  @override
+  String get useAnotherLicense => 'दूसरा लाइसेंस उपयोग करें';
+
+  @override
+  String get phoneValidation => 'फ़ोन नंबर में 7 से 15 अंक लिखें';
+
+  @override
+  String get profileSaveFailed => 'प्रोफ़ाइल सेव नहीं हुई। फिर कोशिश करें।';
 }

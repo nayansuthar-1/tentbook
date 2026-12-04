@@ -371,7 +371,7 @@ abstract class AppLocalizations {
   /// No description provided for @previewNotice.
   ///
   /// In en, this message translates to:
-  /// **'This preview shows the new layout. Booking and activation actions will be connected in later phases.'**
+  /// **'Booking and inventory actions will be connected in later phases.'**
   String get previewNotice;
 
   /// No description provided for @noActivityToday.
@@ -385,6 +385,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dispatches and returns will appear here when bookings are added.'**
   String get noActivityHint;
+
+  /// No description provided for @activationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not activate. Check the details and try again.'**
+  String get activationFailed;
+
+  /// No description provided for @networkUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server. Check your internet connection.'**
+  String get networkUnavailable;
+
+  /// No description provided for @invalidKey.
+  ///
+  /// In en, this message translates to:
+  /// **'This license key was not found. Check it with your seller.'**
+  String get invalidKey;
+
+  /// No description provided for @phoneMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone number does not match the seller\'s record.'**
+  String get phoneMismatch;
+
+  /// No description provided for @licenseRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'This license was revoked. Contact your TentBook seller.'**
+  String get licenseRevoked;
+
+  /// No description provided for @licenseExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This license has expired. Contact your TentBook seller.'**
+  String get licenseExpired;
+
+  /// No description provided for @licenseNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'This license has not started yet.'**
+  String get licenseNotStarted;
+
+  /// No description provided for @deviceBound.
+  ///
+  /// In en, this message translates to:
+  /// **'This license is already linked to another device. Ask your seller to unbind it.'**
+  String get deviceBound;
+
+  /// No description provided for @deviceNotBound.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is no longer linked. Ask your seller to unbind or activate it again.'**
+  String get deviceNotBound;
+
+  /// No description provided for @deviceMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'This device does not match the recorded platform.'**
+  String get deviceMismatch;
+
+  /// No description provided for @graceEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'The offline grace period ended. Connect to the internet to check your license.'**
+  String get graceEnded;
+
+  /// No description provided for @clockChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device date moved backwards. Connect to the internet to check your license.'**
+  String get clockChanged;
+
+  /// No description provided for @verificationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check your license. Try again.'**
+  String get verificationFailed;
+
+  /// No description provided for @storageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save license data on this device.'**
+  String get storageUnavailable;
+
+  /// No description provided for @profileSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile is saved here but could not sync yet.'**
+  String get profileSyncFailed;
+
+  /// No description provided for @licenseStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'License status'**
+  String get licenseStatus;
+
+  /// No description provided for @licenseActive.
+  ///
+  /// In en, this message translates to:
+  /// **'License active'**
+  String get licenseActive;
+
+  /// No description provided for @offlineGraceStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Working offline'**
+  String get offlineGraceStatus;
+
+  /// No description provided for @readOnlyStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only mode'**
+  String get readOnlyStatus;
+
+  /// No description provided for @readOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved data remains available to view and copy. Editing is paused until the license is valid again.'**
+  String get readOnlyHint;
+
+  /// No description provided for @checkNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Check license now'**
+  String get checkNow;
+
+  /// No description provided for @contactSeller.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact your TentBook seller for help.'**
+  String get contactSeller;
+
+  /// No description provided for @validUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until'**
+  String get validUntil;
+
+  /// No description provided for @noExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'No expiry date'**
+  String get noExpiry;
+
+  /// No description provided for @offlineGraceDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline grace days'**
+  String get offlineGraceDays;
+
+  /// No description provided for @businessProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Business profile'**
+  String get businessProfile;
+
+  /// No description provided for @businessProfileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop details for your invoices and receipts.'**
+  String get businessProfileHint;
+
+  /// No description provided for @shopName.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop name'**
+  String get shopName;
+
+  /// No description provided for @ownerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner name'**
+  String get ownerName;
+
+  /// No description provided for @address.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get address;
+
+  /// No description provided for @gstin.
+  ///
+  /// In en, this message translates to:
+  /// **'GSTIN (optional)'**
+  String get gstin;
+
+  /// No description provided for @upiId.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI ID (optional)'**
+  String get upiId;
+
+  /// No description provided for @invoiceFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice footer'**
+  String get invoiceFooter;
+
+  /// No description provided for @invoiceTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice terms'**
+  String get invoiceTerms;
+
+  /// No description provided for @shopLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop logo'**
+  String get shopLogo;
+
+  /// No description provided for @chooseLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photo'**
+  String get chooseLogo;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get takePhoto;
+
+  /// No description provided for @removeLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove logo'**
+  String get removeLogo;
+
+  /// No description provided for @logoTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a smaller photo (under 512 KB).'**
+  String get logoTooLarge;
+
+  /// No description provided for @saveProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save profile'**
+  String get saveProfile;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device.'**
+  String get profileSaved;
+
+  /// No description provided for @profilePendingSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile changes will sync when online.'**
+  String get profilePendingSync;
+
+  /// No description provided for @copyProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy profile details'**
+  String get copyProfile;
+
+  /// No description provided for @profileCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile details copied.'**
+  String get profileCopied;
+
+  /// No description provided for @profileLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the saved profile.'**
+  String get profileLoadFailed;
+
+  /// No description provided for @noProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'No profile is saved on this device yet.'**
+  String get noProfile;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @useAnotherLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another license'**
+  String get useAnotherLicense;
+
+  /// No description provided for @phoneValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 7 to 15 phone digits'**
+  String get phoneValidation;
+
+  /// No description provided for @profileSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the profile. Try again.'**
+  String get profileSaveFailed;
 }
 
 class _AppLocalizationsDelegate

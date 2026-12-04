@@ -8,6 +8,7 @@ import { z, ZodError } from 'zod';
 import { createPool, withShop } from './db.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { BillingError, sellerBillingRouter } from './seller_billing.js';
+import { appProfileRouter } from './app_profile.js';
 
 const loginInput = z.object({ email: z.email().max(254), password: z.string().min(1).max(1024) }).strict();
 const refreshInput = z.object({ refreshToken: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
@@ -88,6 +89,8 @@ export function createServer({ pool = createPool(), config = configFromEnv() } =
   app.use(express.json({ limit: '32kb' }));
 
   const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false });
+  const appLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 120,
+    standardHeaders: 'draft-8', legacyHeaders: false });
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
   async function requireAdmin(req, res, next) {
@@ -287,7 +290,8 @@ export function createServer({ pool = createPool(), config = configFromEnv() } =
   // shop ID comes from a verified future app credential, never a request body.
   app.locals.withShop = (shopId, action) => withShop(pool, shopId, action);
 
-  app.use(sellerBillingRouter(pool, requireAdmin, authLimit));
+  app.use(sellerBillingRouter(pool, requireAdmin, appLimit));
+  app.use(appProfileRouter(pool, appLimit));
 
   app.use((error, _req, res, _next) => {
     if (error instanceof BillingError) return res.status(error.status).json({ error: error.code });

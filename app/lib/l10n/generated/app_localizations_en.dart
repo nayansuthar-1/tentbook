@@ -149,7 +149,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get previewNotice =>
-      'This preview shows the new layout. Booking and activation actions will be connected in later phases.';
+      'Booking and inventory actions will be connected in later phases.';
 
   @override
   String get noActivityToday => 'Nothing scheduled today';
@@ -157,4 +157,169 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noActivityHint =>
       'Dispatches and returns will appear here when bookings are added.';
+
+  @override
+  String get activationFailed =>
+      'Could not activate. Check the details and try again.';
+
+  @override
+  String get networkUnavailable =>
+      'Could not reach the server. Check your internet connection.';
+
+  @override
+  String get invalidKey =>
+      'This license key was not found. Check it with your seller.';
+
+  @override
+  String get phoneMismatch =>
+      'This phone number does not match the seller\'s record.';
+
+  @override
+  String get licenseRevoked =>
+      'This license was revoked. Contact your TentBook seller.';
+
+  @override
+  String get licenseExpired =>
+      'This license has expired. Contact your TentBook seller.';
+
+  @override
+  String get licenseNotStarted => 'This license has not started yet.';
+
+  @override
+  String get deviceBound =>
+      'This license is already linked to another device. Ask your seller to unbind it.';
+
+  @override
+  String get deviceNotBound =>
+      'This device is no longer linked. Ask your seller to unbind or activate it again.';
+
+  @override
+  String get deviceMismatch =>
+      'This device does not match the recorded platform.';
+
+  @override
+  String get graceEnded =>
+      'The offline grace period ended. Connect to the internet to check your license.';
+
+  @override
+  String get clockChanged =>
+      'Your device date moved backwards. Connect to the internet to check your license.';
+
+  @override
+  String get verificationFailed => 'Could not check your license. Try again.';
+
+  @override
+  String get storageUnavailable =>
+      'Could not save license data on this device.';
+
+  @override
+  String get profileSyncFailed =>
+      'Your profile is saved here but could not sync yet.';
+
+  @override
+  String get licenseStatus => 'License status';
+
+  @override
+  String get licenseActive => 'License active';
+
+  @override
+  String get offlineGraceStatus => 'Working offline';
+
+  @override
+  String get readOnlyStatus => 'Read-only mode';
+
+  @override
+  String get readOnlyHint =>
+      'Your saved data remains available to view and copy. Editing is paused until the license is valid again.';
+
+  @override
+  String get checkNow => 'Check license now';
+
+  @override
+  String get contactSeller => 'Contact your TentBook seller for help.';
+
+  @override
+  String get validUntil => 'Valid until';
+
+  @override
+  String get noExpiry => 'No expiry date';
+
+  @override
+  String get offlineGraceDays => 'Offline grace days';
+
+  @override
+  String get businessProfile => 'Business profile';
+
+  @override
+  String get businessProfileHint =>
+      'Shop details for your invoices and receipts.';
+
+  @override
+  String get shopName => 'Shop name';
+
+  @override
+  String get ownerName => 'Owner name';
+
+  @override
+  String get address => 'Address';
+
+  @override
+  String get gstin => 'GSTIN (optional)';
+
+  @override
+  String get upiId => 'UPI ID (optional)';
+
+  @override
+  String get invoiceFooter => 'Invoice footer';
+
+  @override
+  String get invoiceTerms => 'Invoice terms';
+
+  @override
+  String get shopLogo => 'Shop logo';
+
+  @override
+  String get chooseLogo => 'Choose photo';
+
+  @override
+  String get takePhoto => 'Take photo';
+
+  @override
+  String get removeLogo => 'Remove logo';
+
+  @override
+  String get logoTooLarge => 'Choose a smaller photo (under 512 KB).';
+
+  @override
+  String get saveProfile => 'Save profile';
+
+  @override
+  String get profileSaved => 'Saved on this device.';
+
+  @override
+  String get profilePendingSync => 'Profile changes will sync when online.';
+
+  @override
+  String get copyProfile => 'Copy profile details';
+
+  @override
+  String get profileCopied => 'Profile details copied.';
+
+  @override
+  String get profileLoadFailed => 'Could not open the saved profile.';
+
+  @override
+  String get noProfile => 'No profile is saved on this device yet.';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get useAnotherLicense => 'Use another license';
+
+  @override
+  String get phoneValidation => 'Enter 7 to 15 phone digits';
+
+  @override
+  String get profileSaveFailed => 'Could not save the profile. Try again.';
 }

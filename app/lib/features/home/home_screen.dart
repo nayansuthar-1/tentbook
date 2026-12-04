@@ -1,19 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/widgets/tent_widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../onboarding/license_controller.dart';
+import '../onboarding/license_status_card.dart';
 import 'home_dashboard.dart';
 import 'more_panel.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
 
   static const _icons = [
@@ -36,6 +39,8 @@ class _HomeScreenState extends State<HomeScreen> {
       strings.money,
       strings.more,
     ];
+    final license = ref.watch(licenseControllerProvider);
+    final access = license.accessAt(DateTime.now().toUtc());
     return LayoutBuilder(
       builder: (context, constraints) {
         final desktop = constraints.maxWidth >= AppLayout.desktopBreakpoint;
@@ -57,57 +62,72 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          body: Row(
+          body: Column(
             children: [
-              if (desktop)
-                NavigationRail(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: _select,
-                  extended: extended,
-                  labelType: extended
-                      ? NavigationRailLabelType.none
-                      : NavigationRailLabelType.all,
-                  destinations: [
-                    for (var index = 0; index < labels.length; index++)
-                      NavigationRailDestination(
-                        icon: Icon(_icons[index]),
-                        selectedIcon: Icon(
-                          _icons[index],
-                          color: AppColors.orange,
-                        ),
-                        label: Text(labels[index]),
-                      ),
-                  ],
+              if (access != LicenseAccess.active)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: LicenseStatusCard(
+                    state: license,
+                    onCheck: () =>
+                        ref.read(licenseControllerProvider.notifier).refresh(),
+                  ),
                 ),
               Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: AppLayout.maxContentWidth,
+                child: Row(
+                  children: [
+                    if (desktop)
+                      NavigationRail(
+                        selectedIndex: _selectedIndex,
+                        onDestinationSelected: _select,
+                        extended: extended,
+                        labelType: extended
+                            ? NavigationRailLabelType.none
+                            : NavigationRailLabelType.all,
+                        destinations: [
+                          for (var index = 0; index < labels.length; index++)
+                            NavigationRailDestination(
+                              icon: Icon(_icons[index]),
+                              selectedIcon: Icon(
+                                _icons[index],
+                                color: AppColors.orange,
+                              ),
+                              label: Text(labels[index]),
+                            ),
+                        ],
+                      ),
+                    Expanded(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: AppLayout.maxContentWidth,
+                          ),
+                          child: switch (_selectedIndex) {
+                            0 => HomeDashboard(onBookings: () => _select(1)),
+                            1 => _FeatureEmpty(
+                              title: strings.bookings,
+                              message: strings.noBookings,
+                              detail: strings.noBookingsHint,
+                              icon: Icons.calendar_month_rounded,
+                            ),
+                            2 => _FeatureEmpty(
+                              title: strings.items,
+                              message: strings.noItems,
+                              detail: strings.noItemsHint,
+                              icon: Icons.inventory_2_rounded,
+                            ),
+                            3 => _FeatureEmpty(
+                              title: strings.money,
+                              message: strings.noMoney,
+                              detail: strings.noMoneyHint,
+                              icon: Icons.currency_rupee_rounded,
+                            ),
+                            _ => const MorePanel(),
+                          },
+                        ),
+                      ),
                     ),
-                    child: switch (_selectedIndex) {
-                      0 => HomeDashboard(onBookings: () => _select(1)),
-                      1 => _FeatureEmpty(
-                        title: strings.bookings,
-                        message: strings.noBookings,
-                        detail: strings.noBookingsHint,
-                        icon: Icons.calendar_month_rounded,
-                      ),
-                      2 => _FeatureEmpty(
-                        title: strings.items,
-                        message: strings.noItems,
-                        detail: strings.noItemsHint,
-                        icon: Icons.inventory_2_rounded,
-                      ),
-                      3 => _FeatureEmpty(
-                        title: strings.money,
-                        message: strings.noMoney,
-                        detail: strings.noMoneyHint,
-                        icon: Icons.currency_rupee_rounded,
-                      ),
-                      _ => const MorePanel(),
-                    },
-                  ),
+                  ],
                 ),
               ),
             ],

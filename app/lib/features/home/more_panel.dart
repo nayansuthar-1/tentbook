@@ -58,8 +58,24 @@ class MorePanel extends StatelessWidget {
               Icons.storefront_outlined,
               color: AppColors.orange,
             ),
-            title: Text(strings.businessSetup),
-            subtitle: Text(strings.licenseActivation),
+            title: Text(strings.businessProfile),
+            subtitle: Text(strings.businessProfileHint),
+            onTap: () => context.go('/profile'),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Card(
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 10,
+            ),
+            leading: const Icon(
+              Icons.verified_user_outlined,
+              color: AppColors.orange,
+            ),
+            title: Text(strings.licenseActivation),
+            subtitle: Text(strings.licenseStatus),
             onTap: () => context.go('/activate'),
           ),
         ),
