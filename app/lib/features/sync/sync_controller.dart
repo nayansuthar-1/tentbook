@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../profile/business_profile.dart';
 import '../items/catalog_repository.dart';
 import '../bookings/booking_repository.dart';
+import '../bookings/booking_item_repository.dart';
 import 'sync_repository.dart';
 
 class SyncStatus {
@@ -302,6 +303,75 @@ class SyncController extends Notifier<SyncStatus> {
             );
           } else {
             throw const FormatException('Booking sync response status');
+          }
+        }
+      }
+      final bookingItems = ref.read(bookingItemRepositoryProvider);
+      for (var batch = 0; batch < 1000; batch++) {
+        final pending = await bookingItems.pending(shopId);
+        if (pending.isEmpty) break;
+        if (batch == 999) {
+          throw const FormatException('Too many booking item batches');
+        }
+        final selected = <PendingBookingItem>[];
+        final changes = <Map<String, dynamic>>[];
+        for (final entry in pending) {
+          final line = entry.line;
+          final change = <String, dynamic>{
+            'entityType': 'booking_item',
+            'id': line.id,
+            'baseVersion': line.serverVersion,
+            'operation': entry.row.operation,
+            if (entry.row.operation == 'upsert')
+              'data': {
+                'bookingId': line.bookingId,
+                'itemId': line.itemId,
+                'oneOffName': line.oneOffName,
+                'oneOffImagePath': line.oneOffImagePath,
+                'unit': line.unit,
+                'quantity': line.quantity,
+                'rateRupees': line.rateRupees,
+                'lossChargeRupees': line.lossChargeRupees,
+                'pricingMode': line.pricingMode,
+              },
+          };
+          final candidate = [...changes, change];
+          if (selected.isNotEmpty &&
+              utf8.encode(jsonEncode({'changes': candidate})).length > 720000) {
+            break;
+          }
+          selected.add(entry);
+          changes.add(change);
+        }
+        attemptedSequence = selected.first.row.sequence;
+        final results = await gateway.push(key, deviceId, changes);
+        attemptedSequence = null;
+        if (results.length != selected.length) {
+          throw const FormatException('Booking item sync response length');
+        }
+        for (var index = 0; index < selected.length; index++) {
+          final entry = selected[index];
+          final result = results[index];
+          if (result['id'] != entry.line.id) {
+            throw const FormatException('Booking item sync response ID');
+          }
+          if (result['status'] == 'applied') {
+            await repository.markApplied(
+              shopId,
+              entry.row.sequence,
+              bookingItemId: entry.line.id,
+              version: result['version'] as int,
+            );
+          } else if (result['status'] == 'conflict') {
+            await repository.markConflict(
+              shopId,
+              entry.row.sequence,
+              entry.line.id,
+              result['version'] as int,
+              entityType: 'booking_item',
+            );
+          } else {
+            throw const FormatException('Booking item sync response status');
           }
         }
       }

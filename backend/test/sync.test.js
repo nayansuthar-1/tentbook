@@ -128,6 +128,10 @@ test('sync replays tenant changes, rejects stale writes, and keeps tombstones',
         data: { name: 'Meera', phone: '9876543210', address: 'Village' } };
       assert.equal((await request('/v1/sync/push', 'POST',
         { changes: [bookingCustomer] }, authA)).body.results[0].status, 'applied');
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...item, baseVersion: changedItem.body.results[0].version,
+        data: { ...item.data, stockQuantity: 550, isActive: true },
+      }] }, authA)).body.results[0].status, 'applied');
       const bookingId = randomUUID();
       const booking = { entityType: 'booking', id: bookingId,
         baseVersion: 0, operation: 'upsert', data: {
@@ -141,6 +145,54 @@ test('sync replays tenant changes, rejects stale writes, and keeps tombstones',
         { changes: [booking] }, authA);
       assert.equal(bookingCreated.body.results[0].status, 'applied');
       const bookingVersion = bookingCreated.body.results[0].version;
+      const bookingLineId = randomUUID();
+      const bookingLine = { entityType: 'booking_item', id: bookingLineId,
+        baseVersion: 0, operation: 'upsert', data: {
+          bookingId, itemId, oneOffName: null, oneOffImagePath: null,
+          unit: 'piece', quantity: 5, rateRupees: 12,
+          lossChargeRupees: 100, pricingMode: 'per_event',
+        } };
+      const lineCreated = await request('/v1/sync/push', 'POST',
+        { changes: [bookingLine] }, authA);
+      assert.equal(lineCreated.body.results[0].status, 'applied');
+      const lineVersion = lineCreated.body.results[0].version;
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [bookingLine] }, authA)).body.results[0].version, lineVersion);
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [bookingLine] }, authB)).body.results[0].status, 'conflict');
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...bookingLine, id: randomUUID(), data: { ...bookingLine.data, quantity: 3 },
+      }] }, authA)).body.results[0].status, 'conflict');
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...bookingLine, id: randomUUID(), data: { ...bookingLine.data,
+          itemId: randomUUID() },
+      }] }, authA)).body.results[0].status, 'conflict');
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...bookingLine, id: randomUUID(), data: { ...bookingLine.data,
+          quantity: -1 },
+      }] }, authA)).status, 400);
+      const lineUpdated = await request('/v1/sync/push', 'POST', { changes: [{
+        ...bookingLine, baseVersion: lineVersion,
+        data: { ...bookingLine.data, quantity: 7 },
+      }] }, authA);
+      assert.equal(lineUpdated.body.results[0].status, 'applied');
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...bookingLine, baseVersion: lineVersion,
+        data: { ...bookingLine.data, quantity: 8 },
+      }] }, authA)).body.results[0].status, 'conflict');
+      const lineFeed = (await request('/v1/sync/pull?cursor=0', 'GET',
+        undefined, authA)).body.changes.filter((row) => row.id === bookingLineId);
+      assert.equal(lineFeed.at(-1).data.quantity, 7);
+      assert.equal((await request('/v1/sync/pull?cursor=0', 'GET',
+        undefined, authB)).body.changes.some((row) => row.id === bookingLineId), false);
+      const lineDeleted = await request('/v1/sync/push', 'POST', { changes: [{
+        entityType: 'booking_item', id: bookingLineId,
+        baseVersion: lineUpdated.body.results[0].version, operation: 'delete',
+      }] }, authA);
+      assert.equal(lineDeleted.body.results[0].status, 'applied');
+      assert.ok((await request(`/v1/sync/pull?cursor=${lineUpdated.body.results[0].version}`,
+        'GET', undefined, authA)).body.changes.find(
+        (row) => row.id === bookingLineId).data.deletedAt);
       assert.equal((await request('/v1/sync/push', 'POST',
         { changes: [booking] }, authA)).body.results[0].version, bookingVersion);
       assert.equal((await request('/v1/sync/push', 'POST',

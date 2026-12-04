@@ -89,7 +89,8 @@ class BackupService {
     if (root['format'] != 'tentbook-backup-v1' ||
         (root['schemaVersion'] != database.schemaVersion &&
             root['schemaVersion'] != 2 &&
-            root['schemaVersion'] != 3) ||
+            root['schemaVersion'] != 3 &&
+            root['schemaVersion'] != 4) ||
         root['shopId'] != shopId) {
       throw const FormatException('Backup format or shop mismatch');
     }
@@ -143,6 +144,10 @@ class BackupService {
             row['server_version'] = 0;
           }
           if ((root['schemaVersion'] as int) < 4 && table == 'local_bookings') {
+            row['server_version'] = 0;
+          }
+          if ((root['schemaVersion'] as int) < 5 &&
+              table == 'local_booking_items') {
             row['server_version'] = 0;
           }
           if (row.keys.any((key) => !columns.contains(key)) ||

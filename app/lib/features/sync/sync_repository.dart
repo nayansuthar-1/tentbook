@@ -178,6 +178,7 @@ class SyncRepository {
     String? customerId,
     String? itemId,
     String? bookingId,
+    String? bookingItemId,
     int? version,
   }) => database.transaction(() async {
     await (database.delete(database.syncOutbox)
@@ -228,6 +229,22 @@ class SyncRepository {
             .write(LocalBookingsCompanion(serverVersion: Value(version)));
       }
     }
+    if (bookingItemId != null && version != null) {
+      final newer =
+          await (database.select(database.syncOutbox)..where(
+                (t) =>
+                    t.shopId.equals(shopId) &
+                    t.entityType.equals('booking_item') &
+                    t.entityId.equals(bookingItemId),
+              ))
+              .getSingleOrNull();
+      if (newer != null) {
+        await (database.update(database.localBookingItems)..where(
+              (t) => t.shopId.equals(shopId) & t.id.equals(bookingItemId),
+            ))
+            .write(LocalBookingItemsCompanion(serverVersion: Value(version)));
+      }
+    }
   });
 
   Future<void> markConflict(
@@ -245,6 +262,10 @@ class SyncRepository {
       await (database.update(database.localBookings)
             ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
           .write(LocalBookingsCompanion(serverVersion: Value(version)));
+    } else if (entityType == 'booking_item') {
+      await (database.update(database.localBookingItems)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
+          .write(LocalBookingItemsCompanion(serverVersion: Value(version)));
     } else {
       await (database.update(database.localCustomers)
             ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
@@ -412,6 +433,32 @@ class SyncRepository {
                 gstBasisPoints: Value(data['gstBasisPoints'] as int),
                 dueDate: Value(data['dueDate'] as String?),
                 createdByStaffId: Value(data['createdByStaffId'] as String?),
+                createdAt: DateTime.parse(data['createdAt'] as String),
+                updatedAt: DateTime.parse(data['updatedAt'] as String),
+                deletedAt: Value(
+                  data['deletedAt'] == null
+                      ? null
+                      : DateTime.parse(data['deletedAt'] as String),
+                ),
+                serverVersion: Value(version),
+              ),
+            );
+      } else if (type == 'booking_item') {
+        await database
+            .into(database.localBookingItems)
+            .insertOnConflictUpdate(
+              LocalBookingItemsCompanion.insert(
+                id: id,
+                shopId: shopId,
+                bookingId: data['bookingId'] as String,
+                itemId: Value(data['itemId'] as String?),
+                oneOffName: Value(data['oneOffName'] as String?),
+                oneOffImagePath: Value(data['oneOffImagePath'] as String?),
+                unit: data['unit'] as String,
+                quantity: data['quantity'] as int,
+                rateRupees: (data['rateRupees'] as num).toInt(),
+                lossChargeRupees: (data['lossChargeRupees'] as num).toInt(),
+                pricingMode: data['pricingMode'] as String,
                 createdAt: DateTime.parse(data['createdAt'] as String),
                 updatedAt: DateTime.parse(data['updatedAt'] as String),
                 deletedAt: Value(

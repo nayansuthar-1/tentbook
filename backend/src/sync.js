@@ -45,12 +45,25 @@ const bookingInput = z.object({
     ctx.addIssue({ code: 'custom', message: 'Invalid booking dates or cancellation' });
   }
 });
+const bookingItemInput = z.object({
+  bookingId: z.uuid(),
+  itemId: z.uuid().nullable(),
+  oneOffName: z.string().trim().min(1).max(160).nullable(),
+  oneOffImagePath: z.string().max(700000)
+    .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).nullable(),
+  unit: z.string().trim().min(1).max(40),
+  quantity: z.number().int().min(1).max(1000000),
+  rateRupees: z.number().int().safe().min(0).max(1000000000),
+  lossChargeRupees: z.number().int().safe().min(0).max(1000000000),
+  pricingMode: z.enum(['per_day', 'per_event']),
+}).strict().refine((data) => data.itemId == null
+  ? data.oneOffName != null : data.oneOffName == null && data.oneOffImagePath == null);
 const changeInput = z.object({
-  entityType: z.enum(['customer', 'item', 'booking']),
+  entityType: z.enum(['customer', 'item', 'booking', 'booking_item']),
   id: z.uuid(),
   baseVersion: z.number().int().safe().min(0),
   operation: z.enum(['upsert', 'delete']),
-  data: z.union([customerInput, itemInput, bookingInput]).optional(),
+  data: z.union([customerInput, itemInput, bookingInput, bookingItemInput]).optional(),
 }).strict().refine((value) => value.operation !== 'upsert' || value.data != null);
 const pushInput = z.object({ changes: z.array(changeInput).min(1).max(50) }).strict();
 
@@ -91,6 +104,17 @@ function sameBooking(row, input) {
     sameInstant(row?.expected_return_at, d.expectedReturnAt) &&
     row?.status === d.status && row?.cancellation_reason === d.cancellationReason &&
     row?.notes === d.notes;
+}
+
+function sameBookingItem(row, input) {
+  if (input.operation === 'delete') return row?.deleted_at != null;
+  const d = input.data;
+  return row?.deleted_at == null && row?.booking_id === d.bookingId &&
+    row?.item_id === d.itemId && row?.one_off_name === d.oneOffName &&
+    row?.one_off_image_path === d.oneOffImagePath && row?.unit === d.unit &&
+    row?.quantity === d.quantity && Number(row?.rate_rupees) === d.rateRupees &&
+    Number(row?.loss_charge_rupees) === d.lossChargeRupees &&
+    row?.pricing_mode === d.pricingMode;
 }
 
 function allowedBookingChange(row, change) {
@@ -144,11 +168,14 @@ export function syncRouter(pool, appLimit) {
           change.data = customerInput.parse(change.data);
         } else if (change.entityType === 'booking' && change.operation === 'upsert') {
           change.data = bookingInput.parse(change.data);
+        } else if (change.entityType === 'booking_item' && change.operation === 'upsert') {
+          change.data = bookingItemInput.parse(change.data);
         }
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
           [`${req.shopId}:${change.entityType}:${change.id}`]);
         const table = change.entityType === 'item' ? 'items' :
-          change.entityType === 'booking' ? 'bookings' : 'customers';
+          change.entityType === 'booking' ? 'bookings' :
+          change.entityType === 'booking_item' ? 'booking_items' : 'customers';
         const current = await client.query(`SELECT * FROM ${table}
           WHERE shop_id = $1 AND id = $2 FOR UPDATE`, [req.shopId, change.id]);
         const row = current.rows[0] ?? null;
@@ -156,6 +183,7 @@ export function syncRouter(pool, appLimit) {
         const serverVersion = previous ? Number(previous.version) : 0;
         if ((change.entityType === 'item' ? sameItem(row, change) :
              change.entityType === 'booking' ? sameBooking(row, change) :
+             change.entityType === 'booking_item' ? sameBookingItem(row, change) :
              sameCustomer(row, change))) {
           output.push({ id: change.id, status: 'applied', version: serverVersion });
           continue;
@@ -182,6 +210,51 @@ export function syncRouter(pool, appLimit) {
             }
           }
         }
+        if (change.entityType === 'booking_item') {
+          if (change.operation === 'delete' && !row) {
+            output.push({ id: change.id, status: 'applied', version: 0 });
+            continue;
+          }
+          if (change.operation === 'delete') {
+            // Line tombstones may arrive after their booking's tombstone.
+            await client.query(`UPDATE booking_items SET deleted_at=now(),
+              updated_at=now() WHERE shop_id=$1 AND id=$2`,
+            [req.shopId, change.id]);
+            const latestChange = await latest(client, req.shopId, change.entityType, change.id);
+            output.push({ id: change.id, status: 'applied',
+              version: latestChange ? Number(latestChange.version) : 0 });
+            continue;
+          }
+          const bookingId = change.operation === 'upsert' ? change.data.bookingId : row?.booking_id;
+          const booking = bookingId ? await client.query(`SELECT id, status FROM bookings
+            WHERE shop_id=$1 AND id=$2 AND deleted_at IS NULL`,
+          [req.shopId, bookingId]) : { rows: [] };
+          if (!booking.rows[0] || !['draft', 'confirmed'].includes(booking.rows[0].status) ||
+              row && change.operation === 'upsert' && row.booking_id !== bookingId) {
+            output.push({ id: change.id, status: 'conflict', version: serverVersion,
+              serverRecord: previous?.payload ?? null });
+            continue;
+          }
+          if (change.operation === 'upsert' && change.data.itemId) {
+            const item = await client.query(`SELECT id FROM items WHERE shop_id=$1 AND id=$2
+              AND deleted_at IS NULL AND (is_active OR $3::boolean)`,
+            [req.shopId, change.data.itemId, row?.item_id === change.data.itemId]);
+            if (!item.rowCount) {
+              output.push({ id: change.id, status: 'conflict', version: serverVersion,
+                serverRecord: previous?.payload ?? null });
+              continue;
+            }
+            const duplicate = await client.query(`SELECT id FROM booking_items
+              WHERE shop_id=$1 AND booking_id=$2 AND item_id=$3 AND id<>$4
+                AND deleted_at IS NULL`,
+            [req.shopId, bookingId, change.data.itemId, change.id]);
+            if (duplicate.rowCount) {
+              output.push({ id: change.id, status: 'conflict', version: serverVersion,
+                serverRecord: previous?.payload ?? null });
+              continue;
+            }
+          }
+        }
         if (change.operation === 'delete') {
           if (row) await client.query(`UPDATE ${table} SET deleted_at = now(), updated_at = now()
             WHERE shop_id = $1 AND id = $2`, [req.shopId, change.id]);
@@ -202,6 +275,28 @@ export function syncRouter(pool, appLimit) {
                event_end_date,delivery_at,expected_return_at,status,
                cancellation_reason,notes)
               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+              ON CONFLICT (id) DO NOTHING RETURNING id`, values);
+            if (!inserted.rowCount) {
+              output.push({ id: change.id, status: 'conflict', version: 0,
+                serverRecord: null });
+              continue;
+            }
+          }
+        } else if (change.entityType === 'booking_item') {
+          const d = change.data;
+          const values = [req.shopId, change.id, d.bookingId, d.itemId, d.oneOffName,
+            d.oneOffImagePath, d.unit, d.quantity, d.rateRupees,
+            d.lossChargeRupees, d.pricingMode];
+          if (row) {
+            await client.query(`UPDATE booking_items SET item_id=$4, one_off_name=$5,
+              one_off_image_path=$6, unit=$7, quantity=$8, rate_rupees=$9,
+              loss_charge_rupees=$10, pricing_mode=$11, deleted_at=NULL,
+              updated_at=now() WHERE shop_id=$1 AND id=$2 AND booking_id=$3`, values);
+          } else {
+            const inserted = await client.query(`INSERT INTO booking_items
+              (shop_id,id,booking_id,item_id,one_off_name,one_off_image_path,
+               unit,quantity,rate_rupees,loss_charge_rupees,pricing_mode)
+              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
               ON CONFLICT (id) DO NOTHING RETURNING id`, values);
             if (!inserted.rowCount) {
               output.push({ id: change.id, status: 'conflict', version: 0,

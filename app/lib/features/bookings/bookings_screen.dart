@@ -8,6 +8,8 @@ import '../../l10n/generated/app_localizations.dart';
 import '../onboarding/license_controller.dart';
 import '../sync/sync_controller.dart';
 import '../sync/sync_repository.dart';
+import 'booking_item_repository.dart';
+import 'booking_items_screen.dart';
 import 'booking_repository.dart';
 
 String _dateKey(DateTime value) =>
@@ -39,6 +41,37 @@ Color _statusColor(BuildContext context, String status) => switch (status) {
   'draft' => Colors.orange.shade800,
   _ => Colors.blue.shade700,
 };
+
+Future<void> showBookingShortages(
+  BuildContext context,
+  List<BookingShortage> shortages,
+) async {
+  final strings = AppLocalizations.of(context);
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(strings.bookingCannotConfirm),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(strings.bookingShortageWarning),
+          const SizedBox(height: 12),
+          for (final shortage in shortages)
+            Text(
+              '${shortage.name}: ${strings.bookingShortBy} ${shortage.shortBy}',
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(strings.cancel),
+        ),
+      ],
+    ),
+  );
+}
 
 class BookingsScreen extends ConsumerStatefulWidget {
   const BookingsScreen({super.key});
@@ -104,6 +137,16 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
 
   Future<void> _changeStatus(LocalBooking booking, String status) async {
     final strings = AppLocalizations.of(context);
+    if (status == 'confirmed') {
+      final shortages = await ref
+          .read(bookingItemRepositoryProvider)
+          .shortages(booking.shopId, booking.id);
+      if (!mounted) return;
+      if (shortages.isNotEmpty) {
+        await showBookingShortages(context, shortages);
+        return;
+      }
+    }
     String? reason;
     if (status == 'cancelled') {
       final controller = TextEditingController();
@@ -168,6 +211,13 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
         ).showSnackBar(SnackBar(content: Text(strings.bookingSaveFailed)));
       }
     }
+  }
+
+  Future<void> _openItems(LocalBooking booking) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => BookingItemsScreen(booking: booking)),
+    );
+    if (mounted) _sync();
   }
 
   Future<void> _delete(LocalBooking booking) async {
@@ -569,6 +619,19 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                           Wrap(
                             spacing: 8,
                             children: [
+                              TextButton.icon(
+                                onPressed: () => _openItems(booking),
+                                icon: const Icon(Icons.inventory_2_outlined),
+                                label: Text(
+                                  writable &&
+                                          [
+                                            'draft',
+                                            'confirmed',
+                                          ].contains(booking.status)
+                                      ? strings.bookingAddItems
+                                      : strings.bookingItems,
+                                ),
+                              ),
                               if (writable &&
                                   [
                                     'draft',
@@ -740,6 +803,22 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text(strings.bookingInvalidDates)));
       return;
+    }
+    final existing = widget.booking;
+    if (existing != null && existing.status == 'confirmed') {
+      final shortages = await ref
+          .read(bookingItemRepositoryProvider)
+          .shortagesForDates(
+            widget.shopId,
+            existing.id,
+            _dateKey(_start),
+            _dateKey(_end),
+          );
+      if (!mounted) return;
+      if (shortages.isNotEmpty) {
+        await showBookingShortages(context, shortages);
+        return;
+      }
     }
     setState(() => _saving = true);
     try {

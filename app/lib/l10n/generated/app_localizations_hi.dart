@@ -626,5 +626,70 @@ class AppLocalizationsHi extends AppLocalizations {
       'यह बुकिंग दूसरे डिवाइस पर बदली गई है। कौन सी प्रति रखनी है, चुनें।';
 
   @override
+  String get bookingItems => 'बुकिंग का सामान';
+
+  @override
+  String get bookingAddItems => 'सामान जोड़ें';
+
+  @override
+  String get bookingCatalog => 'सामान सूची';
+
+  @override
+  String get bookingSelectedItems => 'चुना हुआ सामान';
+
+  @override
+  String get bookingNoItems => 'अभी कोई सामान नहीं जोड़ा गया';
+
+  @override
+  String get bookingOneOff => 'एक बार का सामान जोड़ें';
+
+  @override
+  String get bookingOneOffName => 'सामान का नाम';
+
+  @override
+  String get bookingQuantity => 'मात्रा';
+
+  @override
+  String get bookingAvailable => 'उपलब्ध';
+
+  @override
+  String get bookingShortBy => 'कम';
+
+  @override
+  String get bookingShortageWarning => 'चुनी गई तारीखों के लिए यह सामान कम है:';
+
+  @override
+  String get bookingCannotConfirm =>
+      'पुष्टि करने से पहले मात्रा घटाएँ या तारीख बदलें।';
+
+  @override
+  String get bookingLineTotal => 'सामान का कुल';
+
+  @override
+  String get bookingSaveItem => 'सामान सहेजें';
+
+  @override
+  String get bookingRemoveItem => 'सामान हटाएँ';
+
+  @override
+  String get bookingItemSaved => 'सामान इस डिवाइस पर सहेजा गया।';
+
+  @override
+  String get bookingItemInvalid => 'सामान की जानकारी जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get bookingItemConflict =>
+      'बुकिंग का सामान दूसरे डिवाइस पर बदला गया है। फिर से सिंक करने से पहले इसे जाँचें।';
+
+  @override
+  String get bookingSaveToCatalog => 'इसे सामान सूची में सहेजें';
+
+  @override
+  String get bookingItemSearch => 'सामान सूची में खोजें';
+
+  @override
+  String get bookingPhoto => 'फोटो (वैकल्पिक)';
+
+  @override
   String get cancel => 'रद्द करें';
 }

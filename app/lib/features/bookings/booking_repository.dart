@@ -167,6 +167,42 @@ class BookingRepository {
           LocalBookingsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
         );
         await _queue(shopId, id, 'delete');
+        final lines =
+            await (database.select(database.localBookingItems)..where(
+                  (t) =>
+                      t.shopId.equals(shopId) &
+                      t.bookingId.equals(id) &
+                      t.deletedAt.isNull(),
+                ))
+                .get();
+        for (final line in lines) {
+          await (database.update(database.localBookingItems)
+                ..where((t) => t.shopId.equals(shopId) & t.id.equals(line.id)))
+              .write(
+                LocalBookingItemsCompanion(
+                  deletedAt: Value(now),
+                  updatedAt: Value(now),
+                ),
+              );
+          await (database.delete(database.syncOutbox)..where(
+                (t) =>
+                    t.shopId.equals(shopId) &
+                    t.entityType.equals('booking_item') &
+                    t.entityId.equals(line.id),
+              ))
+              .go();
+          await database
+              .into(database.syncOutbox)
+              .insert(
+                SyncOutboxCompanion.insert(
+                  shopId: shopId,
+                  entityType: 'booking_item',
+                  entityId: line.id,
+                  operation: 'delete',
+                  queuedAt: now,
+                ),
+              );
+        }
       });
 
   Future<void> _queue(String shopId, String id, String operation) async {

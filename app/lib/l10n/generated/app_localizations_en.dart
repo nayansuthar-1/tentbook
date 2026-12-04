@@ -627,5 +627,71 @@ class AppLocalizationsEn extends AppLocalizations {
       'This booking changed on another device. Choose which copy to keep.';
 
   @override
+  String get bookingItems => 'Booking items';
+
+  @override
+  String get bookingAddItems => 'Add items';
+
+  @override
+  String get bookingCatalog => 'Catalog';
+
+  @override
+  String get bookingSelectedItems => 'Selected items';
+
+  @override
+  String get bookingNoItems => 'No items added yet';
+
+  @override
+  String get bookingOneOff => 'Add one-off item';
+
+  @override
+  String get bookingOneOffName => 'One-off item name';
+
+  @override
+  String get bookingQuantity => 'Quantity';
+
+  @override
+  String get bookingAvailable => 'Available';
+
+  @override
+  String get bookingShortBy => 'Short by';
+
+  @override
+  String get bookingShortageWarning =>
+      'These items are short for the selected dates:';
+
+  @override
+  String get bookingCannotConfirm =>
+      'Reduce the quantities or change the dates before confirming.';
+
+  @override
+  String get bookingLineTotal => 'Items total';
+
+  @override
+  String get bookingSaveItem => 'Save item';
+
+  @override
+  String get bookingRemoveItem => 'Remove item';
+
+  @override
+  String get bookingItemSaved => 'Item saved on this device.';
+
+  @override
+  String get bookingItemInvalid => 'Check the item details and try again.';
+
+  @override
+  String get bookingItemConflict =>
+      'A booking item changed on another device. Review this line before syncing again.';
+
+  @override
+  String get bookingSaveToCatalog => 'Save this item to the catalog';
+
+  @override
+  String get bookingItemSearch => 'Search catalog items';
+
+  @override
+  String get bookingPhoto => 'Optional photo';
+
+  @override
   String get cancel => 'Cancel';
 }

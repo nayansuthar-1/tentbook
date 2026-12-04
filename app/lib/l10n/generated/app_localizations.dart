@@ -1274,6 +1274,132 @@ abstract class AppLocalizations {
   /// **'This booking changed on another device. Choose which copy to keep.'**
   String get bookingConflict;
 
+  /// No description provided for @bookingItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking items'**
+  String get bookingItems;
+
+  /// No description provided for @bookingAddItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Add items'**
+  String get bookingAddItems;
+
+  /// No description provided for @bookingCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog'**
+  String get bookingCatalog;
+
+  /// No description provided for @bookingSelectedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected items'**
+  String get bookingSelectedItems;
+
+  /// No description provided for @bookingNoItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No items added yet'**
+  String get bookingNoItems;
+
+  /// No description provided for @bookingOneOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one-off item'**
+  String get bookingOneOff;
+
+  /// No description provided for @bookingOneOffName.
+  ///
+  /// In en, this message translates to:
+  /// **'One-off item name'**
+  String get bookingOneOffName;
+
+  /// No description provided for @bookingQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get bookingQuantity;
+
+  /// No description provided for @bookingAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get bookingAvailable;
+
+  /// No description provided for @bookingShortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Short by'**
+  String get bookingShortBy;
+
+  /// No description provided for @bookingShortageWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'These items are short for the selected dates:'**
+  String get bookingShortageWarning;
+
+  /// No description provided for @bookingCannotConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce the quantities or change the dates before confirming.'**
+  String get bookingCannotConfirm;
+
+  /// No description provided for @bookingLineTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Items total'**
+  String get bookingLineTotal;
+
+  /// No description provided for @bookingSaveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Save item'**
+  String get bookingSaveItem;
+
+  /// No description provided for @bookingRemoveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove item'**
+  String get bookingRemoveItem;
+
+  /// No description provided for @bookingItemSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Item saved on this device.'**
+  String get bookingItemSaved;
+
+  /// No description provided for @bookingItemInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the item details and try again.'**
+  String get bookingItemInvalid;
+
+  /// No description provided for @bookingItemConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A booking item changed on another device. Review this line before syncing again.'**
+  String get bookingItemConflict;
+
+  /// No description provided for @bookingSaveToCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this item to the catalog'**
+  String get bookingSaveToCatalog;
+
+  /// No description provided for @bookingItemSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search catalog items'**
+  String get bookingItemSearch;
+
+  /// No description provided for @bookingPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional photo'**
+  String get bookingPhoto;
+
   /// No description provided for @cancel.
   ///
   /// In en, this message translates to:
