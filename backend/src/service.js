@@ -7,6 +7,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { z, ZodError } from 'zod';
 import { createPool, withShop } from './db.js';
 import { hashPassword, verifyPassword } from './password.js';
+import { BillingError, sellerBillingRouter } from './seller_billing.js';
 
 const loginInput = z.object({ email: z.email().max(254), password: z.string().min(1).max(1024) }).strict();
 const refreshInput = z.object({ refreshToken: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
@@ -286,7 +287,10 @@ export function createServer({ pool = createPool(), config = configFromEnv() } =
   // shop ID comes from a verified future app credential, never a request body.
   app.locals.withShop = (shopId, action) => withShop(pool, shopId, action);
 
+  app.use(sellerBillingRouter(pool, requireAdmin, authLimit));
+
   app.use((error, _req, res, _next) => {
+    if (error instanceof BillingError) return res.status(error.status).json({ error: error.code });
     if (error instanceof ZodError) return res.status(400).json({ error: 'validation_error', fields: error.issues.map((issue) => issue.path.join('.')) });
     if (error instanceof SyntaxError && 'body' in error) return res.status(400).json({ error: 'invalid_json' });
     console.error(error);

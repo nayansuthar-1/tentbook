@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/admin_theme.dart';
 import '../../data/admin_api.dart';
 import '../customers/customers_screen.dart';
+import '../seller/licenses_screen.dart';
+import '../seller/payments_screen.dart';
 
 class AdminWorkspaceScreen extends StatefulWidget {
   const AdminWorkspaceScreen({
@@ -94,12 +96,21 @@ class _AdminWorkspaceScreenState extends State<AdminWorkspaceScreen> {
                 ],
               ),
             Expanded(
-              child: _selected == 1
-                  ? CustomersScreen(
-                      repository: widget.repository,
-                      user: widget.user,
-                    )
-                  : _section(context),
+              child: switch (_selected) {
+                1 => CustomersScreen(
+                  repository: widget.repository,
+                  user: widget.user,
+                ),
+                2 => LicensesScreen(
+                  repository: widget.repository,
+                  user: widget.user,
+                ),
+                3 => PaymentsScreen(
+                  repository: widget.repository,
+                  user: widget.user,
+                ),
+                _ => _section(context),
+              },
             ),
           ],
         ),
@@ -136,7 +147,7 @@ class _AdminWorkspaceScreenState extends State<AdminWorkspaceScreen> {
             const SizedBox(height: 12),
             Text(
               overview
-                  ? 'Manage your tent-house customers from one place.'
+                  ? 'Manage customers, licenses and seller payments from one place.'
                   : 'This area is planned for a later phase.',
               style: Theme.of(context).textTheme.bodyLarge,
             ),

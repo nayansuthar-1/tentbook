@@ -12,7 +12,7 @@ The authoritative relational schema is `backend/migrations/001_initial.sql`. `sh
 | `devices` | Shop, license, hashed device ID, binding and check times, app version. |
 | `staff` | Shop, name, phone, role, PIN hash, active flag. |
 
-Only hashes of license keys and device identifiers are stored on the server. License validity depends on status, start, optional expiry and device binding. There is no fixed price or plan table. Revoked licenses stay in history.
+Only hashes of license keys and device identifiers are stored on the server. License validity depends on status, start, optional expiry and device binding. One current license per shop and one bound device per license are enforced by indexes; revoked licenses and unbound devices stay in history. Regenerating a key unbinds devices. There is no fixed price or plan table.
 
 ## Operational records
 
@@ -38,6 +38,8 @@ Only hashes of license keys and device identifiers are stored on the server. Lic
 | `support_notes` | Shop, admin author, note and ticket status. |
 | `admin_payments` | Shop, manually entered charge/receipt/refund, mode, reference, date and note. No fixed pricing. |
 | `admin_audit_logs` | Admin actor, action, target, timestamp and change metadata. |
+
+The seller balance is the sum of charges minus receipts plus refunds. Refunds cannot exceed receipts net of earlier refunds. Financial entries are append only and list pages contain 25 entries, while totals include the full history.
 
 ## Calculations reserved for service layer
 
