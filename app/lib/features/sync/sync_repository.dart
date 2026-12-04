@@ -1,0 +1,337 @@
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/database/app_database.dart';
+import '../profile/business_profile.dart';
+import '../profile/profile_repository.dart';
+
+class PendingCustomer {
+  const PendingCustomer(this.row, this.customer);
+  final SyncOutboxData row;
+  final LocalCustomer customer;
+}
+
+class PendingLogo {
+  const PendingLogo(this.row, this.logoData);
+  final SyncOutboxData row;
+  final String? logoData;
+}
+
+class SyncCounts {
+  const SyncCounts({
+    required this.pending,
+    required this.conflicts,
+    this.lastSuccess,
+  });
+  final int pending;
+  final int conflicts;
+  final DateTime? lastSuccess;
+}
+
+final syncRepositoryProvider = Provider<SyncRepository>(
+  (ref) => SyncRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(profileRepositoryProvider),
+  ),
+);
+
+class SyncRepository {
+  SyncRepository(this.database, this.profiles);
+  final AppDatabase database;
+  final ProfileRepository profiles;
+
+  Future<PendingLogo?> pendingLogo(String shopId) async {
+    final row =
+        await (database.select(database.syncOutbox)..where(
+              (t) => t.shopId.equals(shopId) & t.entityType.equals('shop_logo'),
+            ))
+            .getSingleOrNull();
+    if (row == null) return null;
+    return PendingLogo(row, (await profiles.load(shopId))?.logoPath);
+  }
+
+  Future<LocalCustomer?> customer(String shopId, String id) => (database.select(
+    database.localCustomers,
+  )..where((t) => t.shopId.equals(shopId) & t.id.equals(id))).getSingleOrNull();
+
+  Future<String> saveCustomer(
+    String shopId, {
+    String? id,
+    required String name,
+    String? phone,
+    String? address,
+  }) async {
+    if (name.trim().isEmpty ||
+        name.trim().length > 160 ||
+        (phone?.trim().length ?? 0) > 20 ||
+        (address?.trim().length ?? 0) > 500) {
+      throw ArgumentError('Invalid customer details');
+    }
+    final customerId = id ?? const Uuid().v4();
+    final now = DateTime.now().toUtc();
+    await database.transaction(() async {
+      final old = await customer(shopId, customerId);
+      await database
+          .into(database.localCustomers)
+          .insertOnConflictUpdate(
+            LocalCustomersCompanion.insert(
+              id: customerId,
+              shopId: shopId,
+              name: name.trim(),
+              phone: Value(phone?.trim()),
+              address: Value(address?.trim()),
+              createdAt: old?.createdAt ?? now,
+              updatedAt: now,
+              deletedAt: const Value(null),
+              serverVersion: Value(old?.serverVersion ?? 0),
+            ),
+          );
+      await _queue(shopId, customerId, 'upsert');
+    });
+    return customerId;
+  }
+
+  Future<void> deleteCustomer(String shopId, String id) =>
+      database.transaction(() async {
+        final old = await customer(shopId, id);
+        if (old == null) return;
+        final now = DateTime.now().toUtc();
+        await (database.update(
+          database.localCustomers,
+        )..where((t) => t.shopId.equals(shopId) & t.id.equals(id))).write(
+          LocalCustomersCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+        );
+        await _queue(shopId, id, 'delete');
+      });
+
+  Future<void> _queue(String shopId, String id, String operation) async {
+    await (database.delete(database.syncOutbox)..where(
+          (t) =>
+              t.shopId.equals(shopId) &
+              t.entityType.equals('customer') &
+              t.entityId.equals(id),
+        ))
+        .go();
+    await database
+        .into(database.syncOutbox)
+        .insert(
+          SyncOutboxCompanion.insert(
+            shopId: shopId,
+            entityType: 'customer',
+            entityId: id,
+            operation: operation,
+            queuedAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+
+  Future<List<PendingCustomer>> pendingCustomers(
+    String shopId, {
+    int limit = 50,
+  }) async {
+    final rows =
+        await (database.select(database.syncOutbox)
+              ..where(
+                (t) =>
+                    t.shopId.equals(shopId) &
+                    t.entityType.equals('customer') &
+                    t.lastError.isNull(),
+              )
+              ..orderBy([(t) => OrderingTerm.asc(t.sequence)])
+              ..limit(limit))
+            .get();
+    final pending = <PendingCustomer>[];
+    for (final row in rows) {
+      final local = await customer(shopId, row.entityId);
+      if (local != null) pending.add(PendingCustomer(row, local));
+    }
+    return pending;
+  }
+
+  Future<List<PendingCustomer>> conflicts(String shopId) async {
+    final rows =
+        await (database.select(database.syncOutbox)..where(
+              (t) =>
+                  t.shopId.equals(shopId) &
+                  t.entityType.equals('customer') &
+                  t.lastError.equals('conflict'),
+            ))
+            .get();
+    final result = <PendingCustomer>[];
+    for (final row in rows) {
+      final local = await customer(shopId, row.entityId);
+      if (local != null) result.add(PendingCustomer(row, local));
+    }
+    return result;
+  }
+
+  Future<int> cursor(String shopId) async =>
+      (await (database.select(
+        database.syncStates,
+      )..where((t) => t.shopId.equals(shopId))).getSingleOrNull())?.cursor ??
+      0;
+
+  Future<void> markApplied(
+    String shopId,
+    int sequence, {
+    String? customerId,
+    int? version,
+  }) => database.transaction(() async {
+    await (database.delete(database.syncOutbox)
+          ..where((t) => t.shopId.equals(shopId) & t.sequence.equals(sequence)))
+        .go();
+    if (customerId != null && version != null) {
+      final newer =
+          await (database.select(database.syncOutbox)..where(
+                (t) =>
+                    t.shopId.equals(shopId) &
+                    t.entityType.equals('customer') &
+                    t.entityId.equals(customerId),
+              ))
+              .getSingleOrNull();
+      if (newer != null) {
+        await (database.update(database.localCustomers)
+              ..where((t) => t.shopId.equals(shopId) & t.id.equals(customerId)))
+            .write(LocalCustomersCompanion(serverVersion: Value(version)));
+      }
+    }
+  });
+
+  Future<void> markConflict(
+    String shopId,
+    int sequence,
+    String id,
+    int version,
+  ) => database.transaction(() async {
+    await (database.update(database.localCustomers)
+          ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
+        .write(LocalCustomersCompanion(serverVersion: Value(version)));
+    final row =
+        await (database.select(database.syncOutbox)..where(
+              (t) => t.shopId.equals(shopId) & t.sequence.equals(sequence),
+            ))
+            .getSingleOrNull();
+    if (row != null) {
+      await (database.update(
+        database.syncOutbox,
+      )..where((t) => t.sequence.equals(sequence))).write(
+        SyncOutboxCompanion(
+          lastError: const Value('conflict'),
+          attempts: Value(row.attempts + 1),
+        ),
+      );
+    }
+  });
+
+  Future<void> markFailure(String shopId, int sequence) async {
+    final row =
+        await (database.select(database.syncOutbox)..where(
+              (t) => t.shopId.equals(shopId) & t.sequence.equals(sequence),
+            ))
+            .getSingleOrNull();
+    if (row != null) {
+      await (database.update(
+        database.syncOutbox,
+      )..where((t) => t.sequence.equals(sequence))).write(
+        SyncOutboxCompanion(
+          attempts: Value(row.attempts + 1),
+          lastError: const Value(null),
+        ),
+      );
+    }
+  }
+
+  Future<void> keepLocal(String shopId, int sequence) =>
+      (database.update(database.syncOutbox)..where(
+            (t) =>
+                t.shopId.equals(shopId) &
+                t.sequence.equals(sequence) &
+                t.lastError.equals('conflict'),
+          ))
+          .write(const SyncOutboxCompanion(lastError: Value(null)));
+
+  Future<void> useServer(String shopId, int sequence) => database.transaction(
+    () async {
+      await markApplied(shopId, sequence);
+      await database
+          .into(database.syncStates)
+          .insertOnConflictUpdate(
+            SyncStatesCompanion.insert(shopId: shopId, cursor: const Value(0)),
+          );
+    },
+  );
+
+  Future<void> applyPage(
+    String shopId,
+    List<Map<String, dynamic>> changes,
+    int nextCursor, {
+    required bool finished,
+  }) => database.transaction(() async {
+    for (final change in changes) {
+      final type = change['entityType'] as String;
+      final id = change['id'] as String;
+      final version = change['version'] as int;
+      final data = change['data'] as Map<String, dynamic>;
+      final pending =
+          await (database.select(database.syncOutbox)..where(
+                (t) =>
+                    t.shopId.equals(shopId) &
+                    t.entityType.equals(type) &
+                    t.entityId.equals(id),
+              ))
+              .getSingleOrNull();
+      if (pending != null) continue;
+      if (type == 'shop') {
+        if (id != shopId) continue;
+        await profiles.seedFromServer(BusinessProfile.fromServer(data));
+        await (database.update(database.localShops)
+              ..where((t) => t.id.equals(shopId)))
+            .write(LocalShopsCompanion(serverVersion: Value(version)));
+      } else if (type == 'customer') {
+        await database
+            .into(database.localCustomers)
+            .insertOnConflictUpdate(
+              LocalCustomersCompanion.insert(
+                id: id,
+                shopId: shopId,
+                name: data['name'] as String,
+                phone: Value(data['phone'] as String?),
+                address: Value(data['address'] as String?),
+                createdAt: DateTime.parse(data['createdAt'] as String),
+                updatedAt: DateTime.parse(data['updatedAt'] as String),
+                deletedAt: Value(
+                  data['deletedAt'] == null
+                      ? null
+                      : DateTime.parse(data['deletedAt'] as String),
+                ),
+                serverVersion: Value(version),
+              ),
+            );
+      }
+    }
+    await database
+        .into(database.syncStates)
+        .insertOnConflictUpdate(
+          SyncStatesCompanion.insert(
+            shopId: shopId,
+            cursor: Value(nextCursor),
+            lastSuccessAt: Value(finished ? DateTime.now().toUtc() : null),
+          ),
+        );
+  });
+
+  Future<SyncCounts> counts(String shopId) async {
+    final rows = await (database.select(
+      database.syncOutbox,
+    )..where((t) => t.shopId.equals(shopId))).get();
+    final state = await (database.select(
+      database.syncStates,
+    )..where((t) => t.shopId.equals(shopId))).getSingleOrNull();
+    return SyncCounts(
+      pending: rows.length,
+      conflicts: rows.where((row) => row.lastError == 'conflict').length,
+      lastSuccess: state?.lastSuccessAt,
+    );
+  }
+}

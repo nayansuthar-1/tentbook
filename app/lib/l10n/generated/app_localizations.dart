@@ -685,6 +685,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save the profile. Try again.'**
   String get profileSaveFailed;
+
+  /// No description provided for @syncAndBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync and backup'**
+  String get syncAndBackup;
+
+  /// No description provided for @syncExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved offline are sent when your license is valid and the internet is available.'**
+  String get syncExplanation;
+
+  /// No description provided for @pendingChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending changes'**
+  String get pendingChanges;
+
+  /// No description provided for @conflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicts to review'**
+  String get conflicts;
+
+  /// No description provided for @lastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync'**
+  String get lastSync;
+
+  /// No description provided for @neverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get neverSynced;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
+
+  /// No description provided for @syncFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync check finished.'**
+  String get syncFinished;
+
+  /// No description provided for @syncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sync. Your changes are still saved here.'**
+  String get syncFailed;
+
+  /// No description provided for @conflictExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'This customer changed on another device. Choose which copy to keep.'**
+  String get conflictExplanation;
+
+  /// No description provided for @useServerCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Use server copy'**
+  String get useServerCopy;
+
+  /// No description provided for @keepMyChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my changes'**
+  String get keepMyChanges;
+
+  /// No description provided for @backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get backup;
+
+  /// No description provided for @backupExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a backup outside this device. It contains shop and customer data, including changes waiting to sync. Keep the file private. After reinstalling, activate the same shop before restoring.'**
+  String get backupExplanation;
+
+  /// No description provided for @exportBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Export backup'**
+  String get exportBackup;
+
+  /// No description provided for @restoreBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore backup'**
+  String get restoreBackup;
+
+  /// No description provided for @backupCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup created'**
+  String get backupCreated;
+
+  /// No description provided for @backupRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved records'**
+  String get backupRecords;
+
+  /// No description provided for @restoreWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring replaces this shop\'s local data. Unsaved changes on this device may be lost. Continue?'**
+  String get restoreWarning;
+
+  /// No description provided for @restoreFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored. Sync will continue when online.'**
+  String get restoreFinished;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the backup.'**
+  String get backupFailed;
+
+  /// No description provided for @restoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore this backup. Check that it is for this shop and app version.'**
+  String get restoreFailed;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
 }
 
 class _AppLocalizationsDelegate

@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../profile/business_profile.dart';
 import '../profile/profile_repository.dart';
+import '../sync/sync_controller.dart';
 
 enum LicenseAccess { needsActivation, active, offlineGrace, readOnly }
 
@@ -403,6 +404,14 @@ class LicenseController extends Notifier<LicenseState> {
       }
       state = LicenseState(snapshot: snapshot, online: true);
       await syncPendingProfile();
+      final current = state.snapshot!;
+      await ref
+          .read(syncControllerProvider.notifier)
+          .run(
+            shopId: current.shopId,
+            key: current.licenseKey,
+            deviceId: current.deviceId,
+          );
       return true;
     } on LicenseNetworkException {
       state = LicenseState(
@@ -459,6 +468,14 @@ class LicenseController extends Notifier<LicenseState> {
         }
         state = LicenseState(snapshot: snapshot, online: true);
         await syncPendingProfile();
+        final current = state.snapshot!;
+        await ref
+            .read(syncControllerProvider.notifier)
+            .run(
+              shopId: current.shopId,
+              key: current.licenseKey,
+              deviceId: current.deviceId,
+            );
       } else {
         final denied = LicenseSnapshot(
           licenseKey: old.licenseKey,

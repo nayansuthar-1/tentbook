@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import test from 'node:test';
+import { Pool } from 'pg';
+import { hashPassword } from '../src/password.js';
+import { migrate } from '../src/migrate.js';
+import { createServer } from '../src/service.js';
+
+test('sync replays tenant changes, rejects stale writes, and keeps tombstones',
+  { skip: !process.env.TEST_DATABASE_URL }, async () => {
+    const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    let server;
+    try {
+      await migrate(pool);
+      const email = `${randomUUID()}@example.test`;
+      const password = 'phase seven test password';
+      await pool.query("INSERT INTO admin_users (email, password_hash, role) VALUES ($1, $2, 'super_admin')",
+        [email, await hashPassword(password)]);
+      server = createServer({ pool, config: { secret: 'test-access-secret-with-more-than-32-bytes', allowedOrigins: [] } }).listen(0);
+      const base = `http://127.0.0.1:${server.address().port}`;
+      const request = async (path, method = 'GET', body, headers = {}) => {
+        const response = await fetch(`${base}${path}`, { method,
+          headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...headers },
+          body: body ? JSON.stringify(body) : undefined });
+        return { status: response.status,
+          body: response.status === 204 ? null : await response.json() };
+      };
+      const login = await request('/v1/admin/auth/login', 'POST', { email, password });
+      const admin = { authorization: `Bearer ${login.body.accessToken}` };
+      const shop = async (name) => (await request('/v1/admin/shops', 'POST',
+        { shopName: name, ownerName: 'Owner', phone: '9876543210' }, admin)).body.shop.id;
+      const shopA = await shop('Sync A');
+      const shopB = await shop('Sync B');
+      const keyFor = async (id) => (await request(`/v1/admin/shops/${id}/licenses`, 'POST',
+        { licenseType: 'lifetime', startsAt: new Date(Date.now() - 86400000).toISOString(),
+          expiresAt: null, graceDays: 7 }, admin)).body.licenseKey;
+      const keyA = await keyFor(shopA);
+      const keyB = await keyFor(shopB);
+      const deviceA = 'sync-device-a';
+      const deviceB = 'sync-device-b';
+      for (const [key, device] of [[keyA, deviceA], [keyB, deviceB]]) {
+        assert.equal((await request('/v1/licenses/activate', 'POST',
+          { licenseKey: key, phone: '9876543210', deviceId: device, platform: 'android' })).body.valid, true);
+      }
+      const authA = { authorization: `License ${keyA}`, 'x-device-id': deviceA };
+      const authB = { authorization: `License ${keyB}`, 'x-device-id': deviceB };
+      assert.equal((await request('/v1/app/profile/logo', 'PATCH',
+        { logoData: 'data:image/png;base64,AA==' }, authA)).status, 400);
+      const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==';
+      const logo = await request('/v1/app/profile/logo', 'PATCH',
+        { logoData: tinyPng }, authA);
+      assert.equal(logo.status, 200);
+      assert.equal(logo.body.profile.logoPath, tinyPng);
+      const initial = await request('/v1/sync/pull?cursor=0&limit=1', 'GET', undefined, authA);
+      assert.equal(initial.status, 200);
+      assert.equal(initial.body.changes[0].entityType, 'shop');
+      assert.equal((await request('/v1/sync/pull?cursor=0', 'GET', undefined, authA)).body.changes
+        .some((row) => row.data.logoPath === tinyPng), true);
+      const id = randomUUID();
+      const first = { entityType: 'customer', id, baseVersion: 0,
+        operation: 'upsert', data: { name: 'Asha', phone: null, address: null } };
+      const created = await request('/v1/sync/push', 'POST', { changes: [first] }, authA);
+      assert.equal(created.status, 200);
+      assert.equal(created.body.results[0].status, 'applied');
+      const v1 = created.body.results[0].version;
+      assert.ok(v1 > initial.body.nextCursor);
+      const again = await request('/v1/sync/push', 'POST', { changes: [first] }, authA);
+      assert.equal(again.body.results[0].version, v1);
+      const edited = await request('/v1/sync/push', 'POST', { changes: [
+        { ...first, baseVersion: v1, data: { name: 'Asha Edited', phone: null, address: null } },
+      ] }, authA);
+      const v2 = edited.body.results[0].version;
+      assert.ok(v2 > v1);
+      const conflict = await request('/v1/sync/push', 'POST', { changes: [
+        { ...first, baseVersion: v1, data: { name: 'Stale', phone: null, address: null } },
+      ] }, authA);
+      assert.equal(conflict.body.results[0].status, 'conflict');
+      assert.equal(conflict.body.results[0].serverRecord.name, 'Asha Edited');
+      const pull = await request(`/v1/sync/pull?cursor=${initial.body.nextCursor}`, 'GET', undefined, authA);
+      assert.deepEqual(pull.body.changes.filter((row) => row.id === id).map((row) => row.version), [v1, v2]);
+      assert.equal((await request('/v1/sync/pull?cursor=0', 'GET', undefined, authB)).body.changes
+        .some((row) => row.id === id), false);
+      const foreignId = await request('/v1/sync/push', 'POST', { changes: [first] }, authB);
+      assert.equal(foreignId.status, 200);
+      assert.equal(foreignId.body.results[0].status, 'conflict');
+      assert.equal(foreignId.body.results[0].serverRecord, null);
+      const removed = await request('/v1/sync/push', 'POST', { changes: [
+        { entityType: 'customer', id, baseVersion: v2, operation: 'delete' },
+      ] }, authA);
+      assert.equal(removed.body.results[0].status, 'applied');
+      const tombstone = await request(`/v1/sync/pull?cursor=${v2}`, 'GET', undefined, authA);
+      assert.ok(tombstone.body.changes[0].data.deletedAt);
+      const license = (await request(`/v1/admin/shops/${shopA}/licenses`, 'GET', undefined, admin)).body.licenses[0];
+      assert.equal((await request(`/v1/admin/shops/${shopA}/licenses/${license.id}/devices/${license.devices[0].id}/unbind`,
+        'POST', undefined, admin)).status, 204);
+      const replacement = 'sync-replacement-device';
+      assert.equal((await request('/v1/licenses/activate', 'POST',
+        { licenseKey: keyA, phone: '9876543210', deviceId: replacement, platform: 'android' })).body.valid, true);
+      const replacementPull = await request('/v1/sync/pull?cursor=0', 'GET', undefined,
+        { authorization: `License ${keyA}`, 'x-device-id': replacement });
+      assert.equal(replacementPull.body.changes.filter((row) => row.id === id).at(-1).data.deletedAt != null, true);
+      assert.equal((await request('/v1/sync/pull?cursor=0', 'GET', undefined, authA)).status, 403);
+      assert.equal((await request('/v1/sync/pull?cursor=0', 'GET', undefined,
+        { authorization: `License ${keyA}`, 'x-device-id': 'wrong-device' })).status, 403);
+    } finally {
+      if (server) await new Promise((resolve) => server.close(resolve));
+      await pool.end();
+    }
+  });

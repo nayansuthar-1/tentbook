@@ -15,6 +15,7 @@ abstract class SyncedTable extends Table {
 }
 
 class LocalShops extends SyncedTable {
+  IntColumn get serverVersion => integer().withDefault(const Constant(0))();
   TextColumn get shopName => text()();
   TextColumn get ownerName => text()();
   TextColumn get phone => text()();
@@ -71,6 +72,7 @@ class LocalItems extends SyncedTable {
 }
 
 class LocalCustomers extends SyncedTable {
+  IntColumn get serverVersion => integer().withDefault(const Constant(0))();
   TextColumn get name => text()();
   TextColumn get phone => text().nullable()();
   TextColumn get address => text().nullable()();
@@ -87,7 +89,8 @@ class LocalBookings extends SyncedTable {
   TextColumn get status => text()();
   TextColumn get cancellationReason => text().nullable()();
   TextColumn get notes => text().nullable()();
-  IntColumn get extraChargesRupees => integer().withDefault(const Constant(0))();
+  IntColumn get extraChargesRupees =>
+      integer().withDefault(const Constant(0))();
   IntColumn get discountRupees => integer().withDefault(const Constant(0))();
   BoolColumn get gstEnabled => boolean().withDefault(const Constant(false))();
   IntColumn get gstBasisPoints => integer().withDefault(const Constant(0))();
@@ -180,36 +183,62 @@ class SyncOutbox extends Table {
   TextColumn get lastError => text().nullable()();
 }
 
-@DriftDatabase(tables: [
-  LocalShops,
-  LocalLicenses,
-  LocalStaff,
-  LocalMasterItems,
-  LocalItems,
-  LocalCustomers,
-  LocalBookings,
-  LocalBookingItems,
-  LocalDispatchRecords,
-  LocalDispatchLines,
-  LocalReturnRecords,
-  LocalReturnLines,
-  LocalPayments,
-  LocalInvoices,
-  LocalActivityLogs,
-  SyncOutbox,
-])
+class SyncStates extends Table {
+  TextColumn get shopId => text()();
+  IntColumn get cursor => integer().withDefault(const Constant(0))();
+  DateTimeColumn get lastSuccessAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {shopId};
+}
+
+@DriftDatabase(
+  tables: [
+    LocalShops,
+    LocalLicenses,
+    LocalStaff,
+    LocalMasterItems,
+    LocalItems,
+    LocalCustomers,
+    LocalBookings,
+    LocalBookingItems,
+    LocalDispatchRecords,
+    LocalDispatchLines,
+    LocalReturnRecords,
+    LocalReturnLines,
+    LocalPayments,
+    LocalInvoices,
+    LocalActivityLogs,
+    SyncOutbox,
+    SyncStates,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   AppDatabase.defaults()
-      : super(driftDatabase(
+    : super(
+        driftDatabase(
           name: 'tentbook',
           web: DriftWebOptions(
             sqlite3Wasm: Uri.parse('sqlite3.wasm'),
             driftWorker: Uri.parse('drift_worker.dart.js'),
           ),
-        ));
+        ),
+      );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(localShops, localShops.serverVersion);
+        await m.addColumn(localCustomers, localCustomers.serverVersion);
+        await m.createTable(syncStates);
+      }
+    },
+  );
 }

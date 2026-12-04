@@ -1,0 +1,327 @@
+import 'dart:typed_data';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../core/app_format.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../onboarding/license_controller.dart';
+import 'backup_service.dart';
+import 'sync_controller.dart';
+import 'sync_repository.dart';
+
+class SyncScreen extends ConsumerStatefulWidget {
+  const SyncScreen({super.key});
+
+  @override
+  ConsumerState<SyncScreen> createState() => _SyncScreenState();
+}
+
+class _SyncScreenState extends ConsumerState<SyncScreen> {
+  SyncCounts? _counts;
+  List<PendingCustomer> _conflicts = [];
+  bool _working = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    final shopId = ref.read(licenseControllerProvider).snapshot?.shopId;
+    if (shopId == null) return;
+    final repository = ref.read(syncRepositoryProvider);
+    final counts = await repository.counts(shopId);
+    final conflicts = await repository.conflicts(shopId);
+    if (mounted) {
+      setState(() {
+        _counts = counts;
+        _conflicts = conflicts;
+      });
+    }
+  }
+
+  void _message(String value) {
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(value)));
+    }
+  }
+
+  Future<void> _sync() async {
+    setState(() => _working = true);
+    try {
+      await ref.read(licenseControllerProvider.notifier).refresh();
+      await _reload();
+      if (mounted) {
+        final strings = AppLocalizations.of(context);
+        _message(
+          ref.read(licenseControllerProvider).online &&
+                  ref.read(syncControllerProvider).error == null
+              ? strings.syncFinished
+              : strings.syncFailed,
+        );
+      }
+    } catch (_) {
+      if (mounted) _message(AppLocalizations.of(context).syncFailed);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _export() async {
+    final snapshot = ref.read(licenseControllerProvider).snapshot;
+    if (snapshot == null) return;
+    setState(() => _working = true);
+    try {
+      final bytes = await ref
+          .read(backupServiceProvider)
+          .export(snapshot.shopId);
+      final date = DateTime.now().toIso8601String().substring(0, 10);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(bytes, mimeType: 'application/json')],
+          fileNameOverrides: ['tentbook-backup-$date.json'],
+        ),
+      );
+    } catch (_) {
+      if (mounted) _message(AppLocalizations.of(context).backupFailed);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _restore() async {
+    final snapshot = ref.read(licenseControllerProvider).snapshot;
+    if (snapshot == null) return;
+    final strings = AppLocalizations.of(context);
+    Uint8List bytes;
+    BackupPreview preview;
+    try {
+      const jsonFiles = XTypeGroup(
+        label: 'TentBook JSON',
+        extensions: ['json'],
+        mimeTypes: ['application/json'],
+      );
+      final file = await openFile(acceptedTypeGroups: [jsonFiles]);
+      if (file == null) return;
+      bytes = await file.readAsBytes();
+      preview = ref.read(backupServiceProvider).preview(bytes, snapshot.shopId);
+    } catch (_) {
+      _message(strings.restoreFailed);
+      return;
+    }
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(strings.restoreBackup),
+        content: Text(
+          '${strings.backupCreated}: ${AppFormat.date(context, preview.createdAt.toLocal())}\n'
+          '${strings.backupRecords}: ${preview.recordCount}\n\n${strings.restoreWarning}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(strings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(strings.restoreBackup),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _working = true);
+    try {
+      await ref.read(backupServiceProvider).restore(bytes, snapshot.shopId);
+      await ref.read(licenseControllerProvider.notifier).refresh();
+      await _reload();
+      _message(strings.restoreFinished);
+    } catch (_) {
+      _message(strings.restoreFailed);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _resolve(
+    PendingCustomer pending, {
+    required bool keepLocal,
+  }) async {
+    final snapshot = ref.read(licenseControllerProvider).snapshot;
+    if (snapshot == null) return;
+    setState(() => _working = true);
+    try {
+      final repository = ref.read(syncRepositoryProvider);
+      if (keepLocal) {
+        await repository.keepLocal(snapshot.shopId, pending.row.sequence);
+      } else {
+        await repository.useServer(snapshot.shopId, pending.row.sequence);
+      }
+      await ref
+          .read(syncControllerProvider.notifier)
+          .run(
+            shopId: snapshot.shopId,
+            key: snapshot.licenseKey,
+            deviceId: snapshot.deviceId,
+          );
+      await _reload();
+    } catch (_) {
+      if (mounted) _message(AppLocalizations.of(context).syncFailed);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final license = ref.watch(licenseControllerProvider);
+    final sync = ref.watch(syncControllerProvider);
+    final writable = license.canWriteAt(DateTime.now().toUtc());
+    final disabled = _working || sync.busy;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(strings.syncAndBackup),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () => context.go('/'),
+        ),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(
+                strings.syncAndBackup,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 12),
+              Text(strings.syncExplanation),
+              const SizedBox(height: 20),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${strings.pendingChanges}: ${_counts?.pending ?? 0}',
+                      ),
+                      const SizedBox(height: 8),
+                      Text('${strings.conflicts}: ${_counts?.conflicts ?? 0}'),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${strings.lastSync}: ${_counts?.lastSuccess == null ? strings.neverSynced : AppFormat.date(context, _counts!.lastSuccess!.toLocal())}',
+                      ),
+                      if (sync.error != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          strings.syncFailed,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: disabled || !writable ? null : _sync,
+                        icon: const Icon(Icons.sync),
+                        label: Text(strings.syncNow),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_conflicts.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Text(
+                  strings.conflicts,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                Text(strings.conflictExplanation),
+                for (final pending in _conflicts)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            pending.customer.name,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              OutlinedButton(
+                                onPressed: disabled || !writable
+                                    ? null
+                                    : () => _resolve(pending, keepLocal: false),
+                                child: Text(strings.useServerCopy),
+                              ),
+                              FilledButton(
+                                onPressed: disabled || !writable
+                                    ? null
+                                    : () => _resolve(pending, keepLocal: true),
+                                child: Text(strings.keepMyChanges),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+              const SizedBox(height: 18),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        strings.backup,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(strings.backupExplanation),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: disabled ? null : _export,
+                            icon: const Icon(Icons.ios_share),
+                            label: Text(strings.exportBackup),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: disabled || !writable ? null : _restore,
+                            icon: const Icon(Icons.restore),
+                            label: Text(strings.restoreBackup),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

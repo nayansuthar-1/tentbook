@@ -70,6 +70,19 @@ class MorePanel extends StatelessWidget {
               horizontal: 20,
               vertical: 10,
             ),
+            leading: const Icon(Icons.sync_rounded, color: AppColors.orange),
+            title: Text(strings.syncAndBackup),
+            subtitle: Text(strings.syncExplanation),
+            onTap: () => context.go('/sync'),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Card(
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 10,
+            ),
             leading: const Icon(
               Icons.verified_user_outlined,
               color: AppColors.orange,

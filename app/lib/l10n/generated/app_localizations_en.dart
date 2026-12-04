@@ -322,4 +322,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileSaveFailed => 'Could not save the profile. Try again.';
+
+  @override
+  String get syncAndBackup => 'Sync and backup';
+
+  @override
+  String get syncExplanation =>
+      'Changes saved offline are sent when your license is valid and the internet is available.';
+
+  @override
+  String get pendingChanges => 'Pending changes';
+
+  @override
+  String get conflicts => 'Conflicts to review';
+
+  @override
+  String get lastSync => 'Last sync';
+
+  @override
+  String get neverSynced => 'Not yet';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get syncFinished => 'Sync check finished.';
+
+  @override
+  String get syncFailed => 'Could not sync. Your changes are still saved here.';
+
+  @override
+  String get conflictExplanation =>
+      'This customer changed on another device. Choose which copy to keep.';
+
+  @override
+  String get useServerCopy => 'Use server copy';
+
+  @override
+  String get keepMyChanges => 'Keep my changes';
+
+  @override
+  String get backup => 'Backup';
+
+  @override
+  String get backupExplanation =>
+      'Save a backup outside this device. It contains shop and customer data, including changes waiting to sync. Keep the file private. After reinstalling, activate the same shop before restoring.';
+
+  @override
+  String get exportBackup => 'Export backup';
+
+  @override
+  String get restoreBackup => 'Restore backup';
+
+  @override
+  String get backupCreated => 'Backup created';
+
+  @override
+  String get backupRecords => 'Saved records';
+
+  @override
+  String get restoreWarning =>
+      'Restoring replaces this shop\'s local data. Unsaved changes on this device may be lost. Continue?';
+
+  @override
+  String get restoreFinished =>
+      'Backup restored. Sync will continue when online.';
+
+  @override
+  String get backupFailed => 'Could not create the backup.';
+
+  @override
+  String get restoreFailed =>
+      'Could not restore this backup. Check that it is for this shop and app version.';
+
+  @override
+  String get cancel => 'Cancel';
 }

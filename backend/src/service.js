@@ -9,6 +9,7 @@ import { createPool, withShop } from './db.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { BillingError, sellerBillingRouter } from './seller_billing.js';
 import { appProfileRouter } from './app_profile.js';
+import { syncRouter } from './sync.js';
 
 const loginInput = z.object({ email: z.email().max(254), password: z.string().min(1).max(1024) }).strict();
 const refreshInput = z.object({ refreshToken: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
@@ -86,7 +87,7 @@ export function createServer({ pool = createPool(), config = configFromEnv() } =
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cors({ origin: (origin, callback) => callback(null, !origin || config.allowedOrigins.includes(origin)) }));
-  app.use(express.json({ limit: '32kb' }));
+  app.use(express.json({ limit: '768kb' }));
 
   const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false });
   const appLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 120,
@@ -292,6 +293,7 @@ export function createServer({ pool = createPool(), config = configFromEnv() } =
 
   app.use(sellerBillingRouter(pool, requireAdmin, appLimit));
   app.use(appProfileRouter(pool, appLimit));
+  app.use(syncRouter(pool, appLimit));
 
   app.use((error, _req, res, _next) => {
     if (error instanceof BillingError) return res.status(error.status).json({ error: error.code });

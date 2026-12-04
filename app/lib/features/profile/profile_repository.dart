@@ -76,6 +76,13 @@ class DriftProfileRepository implements ProfileRepository {
   Future<void> seedFromServer(BusinessProfile profile) async {
     if (await pendingDraft(profile.id) != null) return;
     final old = await load(profile.id);
+    final pendingLogo =
+        await (_database.select(_database.syncOutbox)..where(
+              (table) =>
+                  table.shopId.equals(profile.id) &
+                  table.entityType.equals('shop_logo'),
+            ))
+            .getSingleOrNull();
     final seeded = BusinessProfile(
       id: profile.id,
       shopName: profile.shopName,
@@ -84,7 +91,7 @@ class DriftProfileRepository implements ProfileRepository {
       address: profile.address,
       gstin: profile.gstin,
       upiId: profile.upiId,
-      logoPath: old?.logoPath ?? profile.logoPath,
+      logoPath: pendingLogo == null ? profile.logoPath : old?.logoPath,
       invoiceFooter: profile.invoiceFooter,
       invoiceTerms: profile.invoiceTerms,
       createdAt: old?.createdAt ?? profile.createdAt,

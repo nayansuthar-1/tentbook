@@ -10,6 +10,7 @@ import 'features/home/home_screen.dart';
 import 'features/onboarding/activation_screen.dart';
 import 'features/onboarding/license_controller.dart';
 import 'features/profile/profile_screen.dart';
+import 'features/sync/sync_screen.dart';
 import 'l10n/generated/app_localizations.dart';
 
 Future<void> main() async {
@@ -100,6 +101,15 @@ class _TentBookAppState extends ConsumerState<TentBookApp>
               ref.watch(licenseControllerProvider).snapshot == null
               ? const ActivationScreen()
               : const ProfileScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/sync',
+        builder: (context, state) => Consumer(
+          builder: (context, ref, _) =>
+              ref.watch(licenseControllerProvider).snapshot == null
+              ? const ActivationScreen()
+              : const SyncScreen(),
         ),
       ),
     ],

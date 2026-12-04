@@ -1,0 +1,205 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../profile/business_profile.dart';
+import 'sync_repository.dart';
+
+class SyncStatus {
+  const SyncStatus({this.busy = false, this.error, this.lastRunAt});
+  final bool busy;
+  final String? error;
+  final DateTime? lastRunAt;
+}
+
+abstract class SyncGateway {
+  Future<BusinessProfile> uploadLogo(
+    String key,
+    String deviceId,
+    String? logoData,
+  );
+  Future<List<Map<String, dynamic>>> push(
+    String key,
+    String deviceId,
+    List<Map<String, dynamic>> changes,
+  );
+  Future<Map<String, dynamic>> pull(String key, String deviceId, int cursor);
+}
+
+class HttpSyncGateway implements SyncGateway {
+  HttpSyncGateway({String? baseUrl})
+    : _dio = Dio(
+        BaseOptions(
+          baseUrl:
+              baseUrl ??
+              const String.fromEnvironment(
+                'API_BASE_URL',
+                defaultValue: 'http://localhost:3000',
+              ),
+          connectTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 10),
+        ),
+      );
+  final Dio _dio;
+
+  Options _auth(String key, String deviceId) => Options(
+    headers: {'Authorization': 'License $key', 'X-Device-ID': deviceId},
+  );
+
+  @override
+  Future<BusinessProfile> uploadLogo(
+    String key,
+    String deviceId,
+    String? logoData,
+  ) async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '/v1/app/profile/logo',
+      data: {'logoData': logoData},
+      options: _auth(key, deviceId),
+    );
+    return BusinessProfile.fromServer(
+      response.data!['profile'] as Map<String, dynamic>,
+    );
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> push(
+    String key,
+    String deviceId,
+    List<Map<String, dynamic>> changes,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/v1/sync/push',
+      data: {'changes': changes},
+      options: _auth(key, deviceId),
+    );
+    return (response.data!['results'] as List).cast<Map<String, dynamic>>();
+  }
+
+  @override
+  Future<Map<String, dynamic>> pull(
+    String key,
+    String deviceId,
+    int cursor,
+  ) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/v1/sync/pull',
+      queryParameters: {'cursor': cursor, 'limit': 100},
+      options: _auth(key, deviceId),
+    );
+    return response.data!;
+  }
+}
+
+final syncGatewayProvider = Provider<SyncGateway>((ref) => HttpSyncGateway());
+final syncControllerProvider = NotifierProvider<SyncController, SyncStatus>(
+  SyncController.new,
+);
+
+class SyncController extends Notifier<SyncStatus> {
+  @override
+  SyncStatus build() => const SyncStatus();
+
+  Future<void> run({
+    required String shopId,
+    required String key,
+    required String deviceId,
+  }) async {
+    if (state.busy) return;
+    state = const SyncStatus(busy: true);
+    final repository = ref.read(syncRepositoryProvider);
+    final gateway = ref.read(syncGatewayProvider);
+    int? attemptedSequence;
+    try {
+      final logo = await repository.pendingLogo(shopId);
+      if (logo != null) {
+        attemptedSequence = logo.row.sequence;
+        final profile = await gateway.uploadLogo(key, deviceId, logo.logoData);
+        await repository.markApplied(shopId, logo.row.sequence);
+        await repository.profiles.seedFromServer(profile);
+        attemptedSequence = null;
+      }
+      for (var batch = 0; batch < 1000; batch++) {
+        final pending = await repository.pendingCustomers(shopId);
+        if (pending.isEmpty) break;
+        if (batch == 999) {
+          throw const FormatException('Too many pending sync batches');
+        }
+        final changes = pending
+            .map(
+              (item) => {
+                'entityType': 'customer',
+                'id': item.customer.id,
+                'baseVersion': item.customer.serverVersion,
+                'operation': item.row.operation,
+                if (item.row.operation == 'upsert')
+                  'data': {
+                    'name': item.customer.name,
+                    'phone': item.customer.phone,
+                    'address': item.customer.address,
+                  },
+              },
+            )
+            .toList();
+        attemptedSequence = pending.first.row.sequence;
+        final results = await gateway.push(key, deviceId, changes);
+        attemptedSequence = null;
+        if (results.length != pending.length) {
+          throw const FormatException('Sync response length');
+        }
+        for (var index = 0; index < pending.length; index++) {
+          final item = pending[index];
+          final result = results[index];
+          if (result['id'] != item.customer.id) {
+            throw const FormatException('Sync response ID');
+          }
+          if (result['status'] == 'applied') {
+            await repository.markApplied(
+              shopId,
+              item.row.sequence,
+              customerId: item.customer.id,
+              version: result['version'] as int,
+            );
+          } else if (result['status'] == 'conflict') {
+            await repository.markConflict(
+              shopId,
+              item.row.sequence,
+              item.customer.id,
+              result['version'] as int,
+            );
+          } else {
+            throw const FormatException('Sync response status');
+          }
+        }
+      }
+      var cursor = await repository.cursor(shopId);
+      for (var page = 0; page < 1000; page++) {
+        final response = await gateway.pull(key, deviceId, cursor);
+        final changes = (response['changes'] as List)
+            .cast<Map<String, dynamic>>();
+        final next = response['nextCursor'] as int;
+        final hasMore = response['hasMore'] as bool;
+        if (next < cursor || (hasMore && next == cursor)) {
+          throw const FormatException('Invalid sync cursor');
+        }
+        await repository.applyPage(shopId, changes, next, finished: !hasMore);
+        cursor = next;
+        if (!hasMore) break;
+        if (page == 999) {
+          throw const FormatException('Too many sync pages');
+        }
+      }
+      state = SyncStatus(lastRunAt: DateTime.now().toUtc());
+    } catch (error) {
+      if (attemptedSequence != null) {
+        try {
+          await repository.markFailure(shopId, attemptedSequence);
+        } catch (_) {
+          // The original error still describes the failed sync attempt.
+        }
+      }
+      state = SyncStatus(
+        error: error is DioException ? 'network' : 'sync_failed',
+      );
+    }
+  }
+}

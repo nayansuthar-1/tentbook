@@ -121,6 +121,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.drag(find.byType(ListView).last, const Offset(0, -180));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('लाइसेंस चालू करें').first);
     await tester.pumpAndSettle();
     expect(find.text('दूसरा लाइसेंस उपयोग करें'), findsOneWidget);

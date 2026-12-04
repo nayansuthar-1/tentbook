@@ -8,6 +8,7 @@ import 'package:tentbook_app/features/onboarding/license_controller.dart';
 import 'package:tentbook_app/features/profile/business_profile.dart';
 import 'package:tentbook_app/features/profile/profile_repository.dart';
 import 'package:tentbook_app/features/profile/profile_screen.dart';
+import 'package:tentbook_app/features/sync/sync_controller.dart';
 import 'package:tentbook_app/main.dart';
 
 class _Store implements ActivationStore {
@@ -78,6 +79,19 @@ class _LocaleStore implements LocaleStore {
   Future<void> writeCode(String code) async {}
 }
 
+class _SyncGateway implements SyncGateway {
+  @override
+  Future<BusinessProfile> uploadLogo(String key, String deviceId,
+      String? logoData) async => throw UnimplementedError();
+  @override
+  Future<List<Map<String, dynamic>>> push(String key, String deviceId,
+      List<Map<String, dynamic>> changes) async => [];
+  @override
+  Future<Map<String, dynamic>> pull(String key, String deviceId,
+      int cursor) async => {'changes': <Map<String, dynamic>>[],
+        'nextCursor': cursor, 'hasMore': false};
+}
+
 void main() {
   final start = DateTime.utc(2026, 12, 4, 10);
   final profile = BusinessProfile(
@@ -95,6 +109,8 @@ void main() {
       var now = start;
       final store = _Store();
       final profiles = _ProfileStore();
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
       final gateway = _Gateway(
         LicenseVerification(
           valid: true,
@@ -112,6 +128,8 @@ void main() {
           activationStoreProvider.overrideWithValue(store),
           licenseGatewayProvider.overrideWithValue(gateway),
           profileRepositoryProvider.overrideWithValue(profiles),
+          appDatabaseProvider.overrideWithValue(database),
+          syncGatewayProvider.overrideWithValue(_SyncGateway()),
           licenseClockProvider.overrideWithValue(() => now),
         ],
       );
@@ -213,6 +231,8 @@ void main() {
           createdAt: start,
           updatedAt: start,
         );
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
       final gateway = _Gateway(
         LicenseVerification(
           valid: true,
@@ -242,6 +262,8 @@ void main() {
           activationStoreProvider.overrideWithValue(store),
           licenseGatewayProvider.overrideWithValue(gateway),
           profileRepositoryProvider.overrideWithValue(profiles),
+          appDatabaseProvider.overrideWithValue(database),
+          syncGatewayProvider.overrideWithValue(_SyncGateway()),
           licenseClockProvider.overrideWithValue(() => start),
         ],
       );
@@ -299,6 +321,8 @@ void main() {
     final now = DateTime.now().toUtc();
     final store = _Store();
     final profiles = _ProfileStore();
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
     final gateway = _Gateway(
       LicenseVerification(
         valid: true,
@@ -322,6 +346,8 @@ void main() {
         activationStoreProvider.overrideWithValue(store),
         licenseGatewayProvider.overrideWithValue(gateway),
         profileRepositoryProvider.overrideWithValue(profiles),
+        appDatabaseProvider.overrideWithValue(database),
+        syncGatewayProvider.overrideWithValue(_SyncGateway()),
         localeStoreProvider.overrideWithValue(_LocaleStore()),
         initialLanguageProvider.overrideWithValue('en'),
       ],

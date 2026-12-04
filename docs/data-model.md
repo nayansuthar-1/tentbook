@@ -41,6 +41,10 @@ Only hashes of license keys and device identifiers are stored on the server. Lic
 
 The seller balance is the sum of charges minus receipts plus refunds. Refunds cannot exceed receipts net of earlier refunds. Financial entries are append only and list pages contain 25 entries, while totals include the full history.
 
+## Offline sync and recovery
+
+`sync_streams` keeps a transactionally serialized version counter for each shop. Triggers append shop-profile and customer changes to `sync_changes`, including soft-delete tombstones. Tenant RLS limits reads of that stream. The app's Drift schema version 2 adds a saved cursor and a last-seen server version to local shop and customer rows. The existing `sync_outbox` stores unsent edits, attempts and customer conflicts. A same-shop logical JSON backup includes tenant rows, cursor and outbox but excludes the license key and device ID. New entity types join the change stream when their feature phases add sync handlers.
+
 ## Calculations reserved for service layer
 
 - Availability: stock minus quantities of overlapping Confirmed and Dispatched bookings. Overlap uses inclusive event dates.

@@ -13,6 +13,7 @@ import '../onboarding/license_controller.dart';
 import '../onboarding/license_status_card.dart';
 import 'business_profile.dart';
 import 'profile_repository.dart';
+import '../sync/sync_controller.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -114,9 +115,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         if (mounted) _showMessage(strings.logoTooLarge);
         return;
       }
+      final mime = bytes.length >= 4 && bytes[0] == 0xff && bytes[1] == 0xd8
+          ? 'jpeg'
+          : bytes.length >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50
+          ? 'png'
+          : bytes.length >= 12 &&
+                String.fromCharCodes(bytes.sublist(0, 4)) == 'RIFF' &&
+                String.fromCharCodes(bytes.sublist(8, 12)) == 'WEBP'
+          ? 'webp'
+          : null;
+      if (mime == null) {
+        if (mounted) _showMessage(strings.profileSaveFailed);
+        return;
+      }
       if (mounted) {
         setState(
-          () => _logoPath = 'data:image/jpeg;base64,${base64Encode(bytes)}',
+          () => _logoPath = 'data:image/$mime;base64,${base64Encode(bytes)}',
         );
       }
     } catch (_) {
@@ -162,6 +176,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       final repository = ref.read(profileRepositoryProvider);
       await repository.saveDraft(profile);
       await ref.read(licenseControllerProvider.notifier).syncPendingProfile();
+      final current = ref.read(licenseControllerProvider);
+      if (current.online && current.snapshot != null) {
+        final license = current.snapshot!;
+        await ref
+            .read(syncControllerProvider.notifier)
+            .run(
+              shopId: license.shopId,
+              key: license.licenseKey,
+              deviceId: license.deviceId,
+            );
+      }
       final saved = await repository.load(snapshot.shopId);
       final pending = await repository.hasPending(snapshot.shopId);
       if (mounted) {

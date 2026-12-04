@@ -320,4 +320,80 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get profileSaveFailed => 'प्रोफ़ाइल सेव नहीं हुई। फिर कोशिश करें।';
+
+  @override
+  String get syncAndBackup => 'सिंक और बैकअप';
+
+  @override
+  String get syncExplanation =>
+      'इंटरनेट उपलब्ध होने और लाइसेंस मान्य होने पर ऑफ़लाइन सेव बदलाव भेजे जाते हैं।';
+
+  @override
+  String get pendingChanges => 'भेजने के लिए बाकी बदलाव';
+
+  @override
+  String get conflicts => 'जाँचने के लिए टकराव';
+
+  @override
+  String get lastSync => 'पिछला सिंक';
+
+  @override
+  String get neverSynced => 'अभी तक नहीं';
+
+  @override
+  String get syncNow => 'अभी सिंक करें';
+
+  @override
+  String get syncFinished => 'सिंक की जाँच पूरी हुई।';
+
+  @override
+  String get syncFailed =>
+      'सिंक नहीं हो पाया। आपके बदलाव इस डिवाइस पर सुरक्षित हैं।';
+
+  @override
+  String get conflictExplanation =>
+      'यह ग्राहक दूसरे डिवाइस पर बदला गया है। तय करें कि कौन सी प्रति रखनी है।';
+
+  @override
+  String get useServerCopy => 'सर्वर की प्रति रखें';
+
+  @override
+  String get keepMyChanges => 'मेरे बदलाव रखें';
+
+  @override
+  String get backup => 'बैकअप';
+
+  @override
+  String get backupExplanation =>
+      'बैकअप इस डिवाइस से बाहर सुरक्षित रखें। इसमें दुकान और ग्राहक की जानकारी तथा सिंक के लिए बाकी बदलाव हैं। फ़ाइल निजी रखें। दोबारा इंस्टॉल करने के बाद इसी दुकान को सक्रिय करके बैकअप लौटाएँ।';
+
+  @override
+  String get exportBackup => 'बैकअप निकालें';
+
+  @override
+  String get restoreBackup => 'बैकअप लौटाएँ';
+
+  @override
+  String get backupCreated => 'बैकअप बना';
+
+  @override
+  String get backupRecords => 'सेव रिकॉर्ड';
+
+  @override
+  String get restoreWarning =>
+      'बैकअप लौटाने से इस दुकान की स्थानीय जानकारी बदलेगी। इस डिवाइस के नए बदलाव खो सकते हैं। जारी रखें?';
+
+  @override
+  String get restoreFinished =>
+      'बैकअप लौट गया। इंटरनेट मिलने पर सिंक जारी होगा।';
+
+  @override
+  String get backupFailed => 'बैकअप नहीं बन पाया।';
+
+  @override
+  String get restoreFailed =>
+      'बैकअप नहीं लौट पाया। जाँचें कि फ़ाइल इसी दुकान और ऐप संस्करण की है।';
+
+  @override
+  String get cancel => 'रद्द करें';
 }

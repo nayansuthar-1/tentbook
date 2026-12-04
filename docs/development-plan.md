@@ -1,3 +1,4 @@
+
 # TentBook development plan
 
 This plan records the latest user direction. It takes precedence over conflicting details in the original `TENTBOOK.md` brief.
@@ -30,7 +31,7 @@ Complete **one small phase at a time**. At the end of each phase: run relevant c
 | **4 — Admin customers (done)** | Responsive admin login and customer list, search/filter, add/edit profile and seller notes. | Admin can manage shops on narrow and wide screens. |
 | **5 — Admin licenses and seller payments (done)** | Issue/renew/revoke/regenerate licenses, device unbind, manual charges/receipts/refunds and balance. No fixed pricing. | Activation and payment records work; license edge cases are tested. |
 | **6 — App activation and shop profile (done)** | License key + phone activation, device binding, offline grace, readable data on expiry, business profile and settings. | Activate on Android and web, reopen offline, handle expired/revoked state safely. |
-| **7 — Offline sync and recovery foundation** | Durable outbox, push/pull, timestamps, soft deletes, conflict rules, backup and restore; browser storage persistence checks. | Create and edit offline, reconnect, sync across devices, restore after reinstall. |
+| **7 — Offline sync and recovery foundation (done)** | Durable outbox, push/pull, timestamps, soft deletes, conflict rules, backup and restore; browser storage persistence checks. | Create and edit offline, reconnect, sync across devices, restore after reinstall. |
 | **8 — Item catalog** | Seeded common items with bundled images, stock/rates/loss charges, custom item photos, edit/deactivate, search/filter. | Manage 500+ items smoothly on Android and web. |
 | **9 — Customers and booking calendar** | Customer quick-pick, month/day views, booking create/edit/cancel/reschedule/soft delete and status rules. | Calendar and forms match the reference flow in both languages. |
 | **10 — Booking items and availability** | Image grid, one-off items, quantity/rate snapshots, date-range availability and shortage warnings. | Double-booking cases are covered by tests and manual checks. |

@@ -18,6 +18,21 @@ const profileInput = z.object({
   invoiceFooter: z.string().trim().max(500).nullable(),
   invoiceTerms: z.string().trim().max(1000).nullable(),
 }).strict();
+const logoInput = z.object({ logoData: z.string().max(700000).nullable() }).strict();
+function validLogo(value) {
+  if (value === null) return true;
+  const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  if (!match) return false;
+  const bytes = Buffer.from(match[2], 'base64');
+  if (!bytes.length || bytes.length > 512 * 1024) return false;
+  if (match[1] === 'jpeg') return bytes.length >= 4 && bytes[0] === 0xff &&
+    bytes[1] === 0xd8 && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
+  if (match[1] === 'png') return bytes.length >= 24 &&
+    bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) &&
+    bytes.subarray(12, 16).toString('ascii') === 'IHDR';
+  return bytes.length >= 16 && bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    bytes.subarray(8, 12).toString('ascii') === 'WEBP';
+}
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 const columns = `id, shop_name, owner_name, phone, address, gstin, upi_id,
   logo_path, invoice_footer, invoice_terms, created_at, updated_at`;
@@ -29,9 +44,8 @@ export const publicProfile = (row) => ({
   createdAt: row.created_at, updatedAt: row.updated_at,
 });
 
-export function appProfileRouter(pool, authLimit) {
-  const router = express.Router();
-  async function requireDevice(req, res, next) {
+export function requireAppDevice(pool) {
+  return async function (req, res, next) {
     try {
       const match = /^License (TB-[A-F0-9-]+)$/.exec(req.get('authorization') ?? '');
       const deviceId = req.get('x-device-id') ?? '';
@@ -50,7 +64,12 @@ export function appProfileRouter(pool, authLimit) {
       req.shopId = result.rows[0].shop_id;
       next();
     } catch (error) { next(error); }
-  }
+  };
+}
+
+export function appProfileRouter(pool, authLimit) {
+  const router = express.Router();
+  const requireDevice = requireAppDevice(pool);
 
   router.get('/v1/app/profile', authLimit, requireDevice, async (req, res) => {
     const result = await withShop(pool, req.shopId, (client) =>
@@ -77,6 +96,16 @@ export function appProfileRouter(pool, authLimit) {
     });
     if (!profile) return res.status(404).json({ error: 'not_found' });
     res.json({ profile });
+  });
+  router.patch('/v1/app/profile/logo', authLimit, requireDevice, async (req, res) => {
+    const input = logoInput.parse(req.body);
+    if (!validLogo(input.logoData)) return res.status(400).json({ error: 'invalid_logo' });
+    const result = await withShop(pool, req.shopId, (client) =>
+      client.query(`UPDATE shops SET logo_path = $1, updated_at = now()
+        WHERE id = $2 AND deleted_at IS NULL RETURNING ${columns}`,
+      [input.logoData, req.shopId]));
+    if (!result.rowCount) return res.status(404).json({ error: 'not_found' });
+    res.json({ profile: publicProfile(result.rows[0]) });
   });
   return router;
 }
