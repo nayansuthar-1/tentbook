@@ -691,5 +691,60 @@ class AppLocalizationsHi extends AppLocalizations {
   String get bookingPhoto => 'फोटो (वैकल्पिक)';
 
   @override
+  String get dispatchChecklist => 'सामान भेजने की सूची';
+
+  @override
+  String get dispatchDetails => 'भेजे गए सामान का विवरण';
+
+  @override
+  String get dispatchStaff => 'भेजने वाला';
+
+  @override
+  String get dispatchTime => 'भेजने का समय';
+
+  @override
+  String get dispatchCountHint =>
+      'लादा गया सामान गिनें। जो नहीं भेजा, उसके लिए शून्य लिखें।';
+
+  @override
+  String get dispatchCount => 'लादा गया';
+
+  @override
+  String get dispatchInvalidCount =>
+      'शून्य से बुक की गई मात्रा तक संख्या लिखें।';
+
+  @override
+  String get dispatchRecipient => 'ग्राहक का प्रतिनिधि';
+
+  @override
+  String get dispatchRecipientRequired => 'सामान लेने वाले का नाम लिखें।';
+
+  @override
+  String get dispatchTakePhoto => 'लदान की फोटो लें';
+
+  @override
+  String get dispatchChoosePhoto => 'फोटो चुनें';
+
+  @override
+  String get dispatchRemovePhoto => 'फोटो हटाएँ';
+
+  @override
+  String get dispatchPhotoLarge => '512 KB से छोटी PNG या JPEG फोटो चुनें।';
+
+  @override
+  String get dispatchNeedItems => 'कम से कम एक बुक किया गया सामान लादें।';
+
+  @override
+  String get dispatchComplete => 'सामान भेजना पूरा करें';
+
+  @override
+  String get dispatchFailed =>
+      'सामान भेजने का रिकॉर्ड नहीं सहेजा गया। मात्रा जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get dispatchConflict =>
+      'यह रिकॉर्ड सिंक नहीं हुआ। बुकिंग जाँचें और सर्वर की प्रति सही हो तो स्थानीय रिकॉर्ड हटाएँ।';
+
+  @override
   String get cancel => 'रद्द करें';
 }

@@ -149,14 +149,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get previewNotice =>
-      'Dispatch, finance and reports will be connected in later phases.';
+      'Finance and reports will be connected in later phases.';
 
   @override
   String get noActivityToday => 'Nothing scheduled today';
 
   @override
   String get noActivityHint =>
-      'Dispatches and returns will appear here when bookings are added.';
+      'Returns will appear here when they are recorded.';
 
   @override
   String get activationFailed =>
@@ -691,6 +691,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookingPhoto => 'Optional photo';
+
+  @override
+  String get dispatchChecklist => 'Dispatch checklist';
+
+  @override
+  String get dispatchDetails => 'Dispatch details';
+
+  @override
+  String get dispatchStaff => 'Dispatched by';
+
+  @override
+  String get dispatchTime => 'Dispatched at';
+
+  @override
+  String get dispatchCountHint =>
+      'Count the items loaded. Enter zero for any item not sent.';
+
+  @override
+  String get dispatchCount => 'Loaded';
+
+  @override
+  String get dispatchInvalidCount =>
+      'Enter a count from zero up to the booked quantity.';
+
+  @override
+  String get dispatchRecipient => 'Customer representative';
+
+  @override
+  String get dispatchRecipientRequired => 'Enter the recipient\'s name.';
+
+  @override
+  String get dispatchTakePhoto => 'Take loading photo';
+
+  @override
+  String get dispatchChoosePhoto => 'Choose photo';
+
+  @override
+  String get dispatchRemovePhoto => 'Remove photo';
+
+  @override
+  String get dispatchPhotoLarge => 'Choose a PNG or JPEG photo under 512 KB.';
+
+  @override
+  String get dispatchNeedItems => 'At least one booked item must be loaded.';
+
+  @override
+  String get dispatchComplete => 'Complete dispatch';
+
+  @override
+  String get dispatchFailed =>
+      'Could not save dispatch. Check the counts and try again.';
+
+  @override
+  String get dispatchConflict =>
+      'This dispatch could not sync. Review the booking and discard this local dispatch if the server copy is correct.';
 
   @override
   String get cancel => 'Cancel';

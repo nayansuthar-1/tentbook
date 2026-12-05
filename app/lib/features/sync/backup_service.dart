@@ -90,7 +90,8 @@ class BackupService {
         (root['schemaVersion'] != database.schemaVersion &&
             root['schemaVersion'] != 2 &&
             root['schemaVersion'] != 3 &&
-            root['schemaVersion'] != 4) ||
+            root['schemaVersion'] != 4 &&
+            root['schemaVersion'] != 5) ||
         root['shopId'] != shopId) {
       throw const FormatException('Backup format or shop mismatch');
     }
@@ -149,6 +150,11 @@ class BackupService {
           if ((root['schemaVersion'] as int) < 5 &&
               table == 'local_booking_items') {
             row['server_version'] = 0;
+          }
+          if ((root['schemaVersion'] as int) < 6 &&
+              table == 'local_dispatch_records') {
+            row['server_version'] = 0;
+            row['staff_name'] = '';
           }
           if (row.keys.any((key) => !columns.contains(key)) ||
               columns.any((key) => !row.containsKey(key)) ||

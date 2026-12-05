@@ -7,6 +7,7 @@ import '../profile/business_profile.dart';
 import '../items/catalog_repository.dart';
 import '../bookings/booking_repository.dart';
 import '../bookings/booking_item_repository.dart';
+import '../dispatch/dispatch_repository.dart';
 import 'sync_repository.dart';
 
 class SyncStatus {
@@ -268,7 +269,9 @@ class SyncController extends Notifier<SyncStatus> {
                 'expectedReturnAt': booking.expectedReturnAt
                     ?.toUtc()
                     .toIso8601String(),
-                'status': booking.status,
+                'status': booking.status == 'dispatched'
+                    ? 'confirmed'
+                    : booking.status,
                 'cancellationReason': booking.cancellationReason,
                 'notes': booking.notes,
               },
@@ -373,6 +376,63 @@ class SyncController extends Notifier<SyncStatus> {
           } else {
             throw const FormatException('Booking item sync response status');
           }
+        }
+      }
+      final dispatches = ref.read(dispatchRepositoryProvider);
+      for (var batch = 0; batch < 1000; batch++) {
+        final pending = await dispatches.pending(shopId);
+        if (pending.isEmpty) break;
+        if (batch == 999) {
+          throw const FormatException('Too many dispatch batches');
+        }
+        final entry = pending.first;
+        final record = entry.record;
+        attemptedSequence = entry.row.sequence;
+        final results = await gateway.push(key, deviceId, [
+          {
+            'entityType': 'dispatch',
+            'id': record.id,
+            'baseVersion': record.serverVersion,
+            'operation': 'upsert',
+            'data': {
+              'bookingId': record.bookingId,
+              'staffName': record.staffName,
+              'customerRepresentative': record.customerRepresentative,
+              'proofImagePath': record.proofImagePath,
+              'dispatchedAt': record.dispatchedAt.toUtc().toIso8601String(),
+              'lines': [
+                for (final line in entry.lines)
+                  {
+                    'id': line.id,
+                    'bookingItemId': line.bookingItemId,
+                    'quantity': line.quantity,
+                  },
+              ],
+            },
+          },
+        ]);
+        attemptedSequence = null;
+        if (results.length != 1 || results.first['id'] != record.id) {
+          throw const FormatException('Dispatch sync response');
+        }
+        final result = results.first;
+        if (result['status'] == 'applied') {
+          await repository.markApplied(
+            shopId,
+            entry.row.sequence,
+            dispatchId: record.id,
+            version: result['version'] as int,
+          );
+        } else if (result['status'] == 'conflict') {
+          await repository.markConflict(
+            shopId,
+            entry.row.sequence,
+            record.id,
+            result['version'] as int,
+            entityType: 'dispatch',
+          );
+        } else {
+          throw const FormatException('Dispatch sync status');
         }
       }
       var cursor = await repository.cursor(shopId);

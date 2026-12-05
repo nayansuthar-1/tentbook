@@ -43,7 +43,7 @@ The seller balance is the sum of charges minus receipts plus refunds. Refunds ca
 
 ## Offline sync and recovery
 
-`sync_streams` keeps a transactionally serialized version counter for each shop. Triggers append shop-profile, customer, item and booking changes to `sync_changes`, including soft-delete tombstones. Tenant RLS limits reads of that stream. Drift schema version 4 stores a saved cursor and last-seen server versions for shop, customer, item and booking rows. The `sync_outbox` stores unsent edits, attempts and conflicts. A same-shop logical JSON backup includes tenant rows, cursor and outbox but excludes the license key and device ID. New entity types join the change stream when their feature phases add sync handlers.
+`sync_streams` keeps a transactionally serialized version counter for each shop. Triggers append shop-profile, customer, item, booking and booking-item changes to `sync_changes`, including soft-delete tombstones. An atomic dispatch transaction appends one aggregate record with its counted lines after updating booking status. Tenant RLS limits reads of that stream. Drift schema version 6 stores a saved cursor and last-seen server versions for shop, customer, item, booking, booking-item and dispatch records. The `sync_outbox` stores unsent edits, attempts and conflicts. A same-shop logical JSON backup includes tenant rows, cursor and outbox but excludes the license key and device ID. New entity types join the change stream when their feature phases add sync handlers.
 
 ## Calculations reserved for service layer
 

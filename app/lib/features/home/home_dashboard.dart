@@ -18,13 +18,6 @@ class HomeDashboard extends ConsumerWidget {
   final VoidCallback onBookings;
   final VoidCallback onNewBooking;
 
-  void _showPreviewNotice(BuildContext context) {
-    final strings = AppLocalizations.of(context);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(strings.previewNotice)));
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
@@ -159,7 +152,7 @@ class HomeDashboard extends ConsumerWidget {
               label: Text(strings.newBooking),
             );
             final dispatch = OutlinedButton.icon(
-              onPressed: () => _showPreviewNotice(context),
+              onPressed: onBookings,
               icon: const Icon(Icons.local_shipping_outlined),
               label: Text(strings.dispatch),
             );

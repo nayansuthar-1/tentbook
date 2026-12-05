@@ -210,6 +210,12 @@ void main() {
     await old.customStatement(
       'ALTER TABLE local_booking_items DROP COLUMN server_version',
     );
+    await old.customStatement(
+      'ALTER TABLE local_dispatch_records DROP COLUMN server_version',
+    );
+    await old.customStatement(
+      'ALTER TABLE local_dispatch_records DROP COLUMN staff_name',
+    );
     await old.customStatement('DROP TABLE sync_states');
     await old.customStatement('PRAGMA user_version = 1');
     await old.close();

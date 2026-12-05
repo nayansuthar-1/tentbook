@@ -11,6 +11,7 @@ import '../sync/sync_repository.dart';
 import 'booking_item_repository.dart';
 import 'booking_items_screen.dart';
 import 'booking_repository.dart';
+import '../dispatch/dispatch_screen.dart';
 
 String _dateKey(DateTime value) =>
     '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
@@ -218,6 +219,13 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
       MaterialPageRoute(builder: (_) => BookingItemsScreen(booking: booking)),
     );
     if (mounted) _sync();
+  }
+
+  Future<void> _openDispatch(LocalBooking booking) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => DispatchScreen(booking: booking)),
+    );
+    if (changed == true && mounted) _sync();
   }
 
   Future<void> _delete(LocalBooking booking) async {
@@ -632,6 +640,19 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                                       : strings.bookingItems,
                                 ),
                               ),
+                              if (booking.status == 'dispatched' ||
+                                  (writable && booking.status == 'confirmed'))
+                                TextButton.icon(
+                                  onPressed: () => _openDispatch(booking),
+                                  icon: const Icon(
+                                    Icons.local_shipping_outlined,
+                                  ),
+                                  label: Text(
+                                    booking.status == 'dispatched'
+                                        ? strings.dispatchDetails
+                                        : strings.dispatchChecklist,
+                                  ),
+                                ),
                               if (writable &&
                                   [
                                     'draft',

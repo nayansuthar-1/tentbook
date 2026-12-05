@@ -58,13 +58,28 @@ const bookingItemInput = z.object({
   pricingMode: z.enum(['per_day', 'per_event']),
 }).strict().refine((data) => data.itemId == null
   ? data.oneOffName != null : data.oneOffName == null && data.oneOffImagePath == null);
+const dispatchInput = z.object({
+  bookingId: z.uuid(),
+  staffName: z.string().trim().min(1).max(160),
+  customerRepresentative: z.string().trim().min(1).max(160),
+  proofImagePath: z.string().max(700000)
+    .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).nullable(),
+  dispatchedAt: z.iso.datetime({ offset: true }),
+  lines: z.array(z.object({
+    id: z.uuid(), bookingItemId: z.uuid(),
+    quantity: z.number().int().min(1).max(1000000),
+  }).strict()).min(1).max(500),
+}).strict().refine((data) =>
+  new Set(data.lines.map((line) => line.bookingItemId)).size === data.lines.length &&
+  new Set(data.lines.map((line) => line.id)).size === data.lines.length);
 const changeInput = z.object({
-  entityType: z.enum(['customer', 'item', 'booking', 'booking_item']),
+  entityType: z.enum(['customer', 'item', 'booking', 'booking_item', 'dispatch']),
   id: z.uuid(),
   baseVersion: z.number().int().safe().min(0),
   operation: z.enum(['upsert', 'delete']),
-  data: z.union([customerInput, itemInput, bookingInput, bookingItemInput]).optional(),
-}).strict().refine((value) => value.operation !== 'upsert' || value.data != null);
+  data: z.union([customerInput, itemInput, bookingInput, bookingItemInput, dispatchInput]).optional(),
+}).strict().refine((value) => value.operation !== 'upsert' || value.data != null)
+  .refine((value) => value.entityType !== 'dispatch' || value.operation === 'upsert');
 const pushInput = z.object({ changes: z.array(changeInput).min(1).max(50) }).strict();
 
 async function latest(client, shopId, type, id) {
@@ -170,18 +185,36 @@ export function syncRouter(pool, appLimit) {
           change.data = bookingInput.parse(change.data);
         } else if (change.entityType === 'booking_item' && change.operation === 'upsert') {
           change.data = bookingItemInput.parse(change.data);
+        } else if (change.entityType === 'dispatch') {
+          change.data = dispatchInput.parse(change.data);
         }
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
           [`${req.shopId}:${change.entityType}:${change.id}`]);
         const table = change.entityType === 'item' ? 'items' :
           change.entityType === 'booking' ? 'bookings' :
-          change.entityType === 'booking_item' ? 'booking_items' : 'customers';
+          change.entityType === 'booking_item' ? 'booking_items' :
+          change.entityType === 'dispatch' ? 'dispatch_records' : 'customers';
         const current = await client.query(`SELECT * FROM ${table}
           WHERE shop_id = $1 AND id = $2 FOR UPDATE`, [req.shopId, change.id]);
         const row = current.rows[0] ?? null;
         const previous = await latest(client, req.shopId, change.entityType, change.id);
         const serverVersion = previous ? Number(previous.version) : 0;
-        if ((change.entityType === 'item' ? sameItem(row, change) :
+        if (change.entityType === 'dispatch' && row) {
+          const prior = previous?.payload;
+          const d = change.data;
+          const same = prior && prior.bookingId === d.bookingId &&
+            prior.staffName === d.staffName &&
+            prior.customerRepresentative === d.customerRepresentative &&
+            prior.proofImagePath === d.proofImagePath &&
+            Date.parse(prior.dispatchedAt) === Date.parse(d.dispatchedAt) &&
+            prior.lines.length === d.lines.length && d.lines.every((line) =>
+              prior.lines.some((saved) => saved.id === line.id &&
+                saved.bookingItemId === line.bookingItemId && saved.quantity === line.quantity));
+          output.push({ id: change.id, status: same ? 'applied' : 'conflict',
+            version: serverVersion, ...(!same ? { serverRecord: prior ?? null } : {}) });
+          continue;
+        }
+        if (change.entityType !== 'dispatch' && (change.entityType === 'item' ? sameItem(row, change) :
              change.entityType === 'booking' ? sameBooking(row, change) :
              change.entityType === 'booking_item' ? sameBookingItem(row, change) :
              sameCustomer(row, change))) {
@@ -254,6 +287,51 @@ export function syncRouter(pool, appLimit) {
               continue;
             }
           }
+        }
+        if (change.entityType === 'dispatch') {
+          const d = change.data;
+          const booking = await client.query(`SELECT status FROM bookings
+            WHERE shop_id=$1 AND id=$2 AND deleted_at IS NULL FOR UPDATE`,
+          [req.shopId, d.bookingId]);
+          const other = await client.query(`SELECT id FROM dispatch_records
+            WHERE shop_id=$1 AND booking_id=$2 AND deleted_at IS NULL`,
+          [req.shopId, d.bookingId]);
+          const booked = await client.query(`SELECT id, quantity FROM booking_items
+            WHERE shop_id=$1 AND booking_id=$2 AND deleted_at IS NULL`,
+          [req.shopId, d.bookingId]);
+          const counts = new Map(booked.rows.map((line) => [line.id, line.quantity]));
+          if (booking.rows[0]?.status !== 'confirmed' || other.rowCount ||
+              d.lines.some((line) => !counts.has(line.bookingItemId) ||
+                line.quantity > counts.get(line.bookingItemId))) {
+            output.push({ id: change.id, status: 'conflict', version: serverVersion,
+              serverRecord: previous?.payload ?? null });
+            continue;
+          }
+          const inserted = await client.query(`INSERT INTO dispatch_records
+            (id,shop_id,booking_id,staff_name,customer_representative,proof_image_path,dispatched_at)
+            VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO NOTHING RETURNING id`,
+          [change.id, req.shopId, d.bookingId, d.staffName,
+            d.customerRepresentative, d.proofImagePath, d.dispatchedAt]);
+          if (!inserted.rowCount) {
+            output.push({ id: change.id, status: 'conflict', version: 0,
+              serverRecord: null });
+            continue;
+          }
+          for (const line of d.lines) {
+            await client.query(`INSERT INTO dispatch_lines
+              (id,shop_id,booking_id,dispatch_record_id,booking_item_id,quantity)
+              VALUES ($1,$2,$3,$4,$5,$6)`,
+            [line.id, req.shopId, d.bookingId, change.id,
+              line.bookingItemId, line.quantity]);
+          }
+          await client.query(`UPDATE bookings SET status='dispatched', updated_at=now()
+            WHERE shop_id=$1 AND id=$2`, [req.shopId, d.bookingId]);
+          const recorded = await client.query(
+            'SELECT record_dispatch_sync_change($1,$2) AS version',
+            [req.shopId, change.id]);
+          output.push({ id: change.id, status: 'applied',
+            version: Number(recorded.rows[0].version) });
+          continue;
         }
         if (change.operation === 'delete') {
           if (row) await client.query(`UPDATE ${table} SET deleted_at = now(), updated_at = now()

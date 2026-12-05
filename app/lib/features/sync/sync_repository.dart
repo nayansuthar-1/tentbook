@@ -179,6 +179,7 @@ class SyncRepository {
     String? itemId,
     String? bookingId,
     String? bookingItemId,
+    String? dispatchId,
     int? version,
   }) => database.transaction(() async {
     await (database.delete(database.syncOutbox)
@@ -245,6 +246,11 @@ class SyncRepository {
             .write(LocalBookingItemsCompanion(serverVersion: Value(version)));
       }
     }
+    if (dispatchId != null && version != null) {
+      await (database.update(database.localDispatchRecords)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(dispatchId)))
+          .write(LocalDispatchRecordsCompanion(serverVersion: Value(version)));
+    }
   });
 
   Future<void> markConflict(
@@ -266,6 +272,10 @@ class SyncRepository {
       await (database.update(database.localBookingItems)
             ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
           .write(LocalBookingItemsCompanion(serverVersion: Value(version)));
+    } else if (entityType == 'dispatch') {
+      await (database.update(database.localDispatchRecords)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
+          .write(LocalDispatchRecordsCompanion(serverVersion: Value(version)));
     } else {
       await (database.update(database.localCustomers)
             ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
@@ -317,6 +327,23 @@ class SyncRepository {
 
   Future<void> useServer(String shopId, int sequence) => database.transaction(
     () async {
+      final pending =
+          await (database.select(database.syncOutbox)..where(
+                (t) => t.shopId.equals(shopId) & t.sequence.equals(sequence),
+              ))
+              .getSingleOrNull();
+      if (pending?.entityType == 'dispatch') {
+        await (database.delete(database.localDispatchLines)..where(
+              (t) =>
+                  t.shopId.equals(shopId) &
+                  t.dispatchRecordId.equals(pending!.entityId),
+            ))
+            .go();
+        await (database.delete(database.localDispatchRecords)..where(
+              (t) => t.shopId.equals(shopId) & t.id.equals(pending!.entityId),
+            ))
+            .go();
+      }
       await markApplied(shopId, sequence);
       await database
           .into(database.syncStates)
@@ -469,6 +496,53 @@ class SyncRepository {
                 serverVersion: Value(version),
               ),
             );
+      } else if (type == 'dispatch') {
+        await database
+            .into(database.localDispatchRecords)
+            .insertOnConflictUpdate(
+              LocalDispatchRecordsCompanion.insert(
+                id: id,
+                shopId: shopId,
+                bookingId: data['bookingId'] as String,
+                staffId: data['staffId'] as String? ?? '',
+                staffName: Value(data['staffName'] as String),
+                customerRepresentative: Value(
+                  data['customerRepresentative'] as String?,
+                ),
+                proofImagePath: Value(data['proofImagePath'] as String?),
+                dispatchedAt: DateTime.parse(data['dispatchedAt'] as String),
+                createdAt: DateTime.parse(data['createdAt'] as String),
+                updatedAt: DateTime.parse(data['updatedAt'] as String),
+                deletedAt: Value(
+                  data['deletedAt'] == null
+                      ? null
+                      : DateTime.parse(data['deletedAt'] as String),
+                ),
+                serverVersion: Value(version),
+              ),
+            );
+        for (final raw in data['lines'] as List) {
+          final line = raw as Map<String, dynamic>;
+          await database
+              .into(database.localDispatchLines)
+              .insertOnConflictUpdate(
+                LocalDispatchLinesCompanion.insert(
+                  id: line['id'] as String,
+                  shopId: shopId,
+                  bookingId: data['bookingId'] as String,
+                  dispatchRecordId: id,
+                  bookingItemId: line['bookingItemId'] as String,
+                  quantity: line['quantity'] as int,
+                  createdAt: DateTime.parse(line['createdAt'] as String),
+                  updatedAt: DateTime.parse(line['updatedAt'] as String),
+                  deletedAt: Value(
+                    line['deletedAt'] == null
+                        ? null
+                        : DateTime.parse(line['deletedAt'] as String),
+                  ),
+                ),
+              );
+        }
       }
     }
     await database

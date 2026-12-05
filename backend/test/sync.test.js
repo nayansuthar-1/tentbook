@@ -226,6 +226,53 @@ test('sync replays tenant changes, rejects stale writes, and keeps tombstones',
       assert.equal(bookingFeed.at(-1).data.cancellationReason, 'Event postponed');
       assert.equal((await request('/v1/sync/pull?cursor=0', 'GET',
         undefined, authB)).body.changes.some((row) => row.id === bookingId), false);
+      const dispatchBookingId = randomUUID();
+      const dispatchLineId = randomUUID();
+      const dispatchId = randomUUID();
+      const countedId = randomUUID();
+      const dispatchBooking = { ...booking, id: dispatchBookingId,
+        data: { ...booking.data, status: 'confirmed' } };
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [dispatchBooking] }, authA)).body.results[0].status, 'applied');
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...bookingLine, id: dispatchLineId,
+        data: { ...bookingLine.data, bookingId: dispatchBookingId, quantity: 5 },
+      }] }, authA)).body.results[0].status, 'applied');
+      const dispatch = { entityType: 'dispatch', id: dispatchId,
+        baseVersion: 0, operation: 'upsert', data: {
+          bookingId: dispatchBookingId, staffName: 'Owner',
+          customerRepresentative: 'Meera', proofImagePath: tinyPng,
+          dispatchedAt: '2027-01-09T11:00:00.000Z',
+          lines: [{ id: countedId, bookingItemId: dispatchLineId, quantity: 4 }],
+        } };
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...dispatch, id: randomUUID(), data: { ...dispatch.data,
+          lines: [{ ...dispatch.data.lines[0], id: randomUUID(), quantity: 6 }] },
+      }] }, authA)).body.results[0].status, 'conflict');
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...dispatch, id: randomUUID(), data: { ...dispatch.data,
+          lines: [{ ...dispatch.data.lines[0], id: randomUUID(),
+            bookingItemId: randomUUID() }] },
+      }] }, authA)).body.results[0].status, 'conflict');
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [dispatch] }, authB)).body.results[0].status, 'conflict');
+      const dispatched = await request('/v1/sync/push', 'POST',
+        { changes: [dispatch] }, authA);
+      assert.equal(dispatched.body.results[0].status, 'applied');
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [dispatch] }, authA)).body.results[0].version,
+      dispatched.body.results[0].version);
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...dispatch, id: randomUUID(), data: { ...dispatch.data,
+          lines: [{ ...dispatch.data.lines[0], id: randomUUID() }] },
+      }] }, authA)).body.results[0].status, 'conflict');
+      const dispatchedRows = (await request('/v1/sync/pull?cursor=0', 'GET',
+        undefined, authA)).body.changes;
+      assert.equal(dispatchedRows.find((row) => row.id === dispatchId).data.lines[0].quantity, 4);
+      assert.equal(dispatchedRows.filter((row) => row.id === dispatchBookingId).at(-1).data.status,
+        'dispatched');
+      assert.equal((await request('/v1/sync/pull?cursor=0', 'GET',
+        undefined, authB)).body.changes.some((row) => row.id === dispatchId), false);
       const license = (await request(`/v1/admin/shops/${shopA}/licenses`, 'GET', undefined, admin)).body.licenses[0];
       assert.equal((await request(`/v1/admin/shops/${shopA}/licenses/${license.id}/devices/${license.devices[0].id}/unbind`,
         'POST', undefined, admin)).status, 204);

@@ -371,7 +371,7 @@ abstract class AppLocalizations {
   /// No description provided for @previewNotice.
   ///
   /// In en, this message translates to:
-  /// **'Dispatch, finance and reports will be connected in later phases.'**
+  /// **'Finance and reports will be connected in later phases.'**
   String get previewNotice;
 
   /// No description provided for @noActivityToday.
@@ -383,7 +383,7 @@ abstract class AppLocalizations {
   /// No description provided for @noActivityHint.
   ///
   /// In en, this message translates to:
-  /// **'Dispatches and returns will appear here when bookings are added.'**
+  /// **'Returns will appear here when they are recorded.'**
   String get noActivityHint;
 
   /// No description provided for @activationFailed.
@@ -1399,6 +1399,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Optional photo'**
   String get bookingPhoto;
+
+  /// No description provided for @dispatchChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatch checklist'**
+  String get dispatchChecklist;
+
+  /// No description provided for @dispatchDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatch details'**
+  String get dispatchDetails;
+
+  /// No description provided for @dispatchStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatched by'**
+  String get dispatchStaff;
+
+  /// No description provided for @dispatchTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatched at'**
+  String get dispatchTime;
+
+  /// No description provided for @dispatchCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Count the items loaded. Enter zero for any item not sent.'**
+  String get dispatchCountHint;
+
+  /// No description provided for @dispatchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded'**
+  String get dispatchCount;
+
+  /// No description provided for @dispatchInvalidCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a count from zero up to the booked quantity.'**
+  String get dispatchInvalidCount;
+
+  /// No description provided for @dispatchRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer representative'**
+  String get dispatchRecipient;
+
+  /// No description provided for @dispatchRecipientRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the recipient\'s name.'**
+  String get dispatchRecipientRequired;
+
+  /// No description provided for @dispatchTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take loading photo'**
+  String get dispatchTakePhoto;
+
+  /// No description provided for @dispatchChoosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photo'**
+  String get dispatchChoosePhoto;
+
+  /// No description provided for @dispatchRemovePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get dispatchRemovePhoto;
+
+  /// No description provided for @dispatchPhotoLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PNG or JPEG photo under 512 KB.'**
+  String get dispatchPhotoLarge;
+
+  /// No description provided for @dispatchNeedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one booked item must be loaded.'**
+  String get dispatchNeedItems;
+
+  /// No description provided for @dispatchComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete dispatch'**
+  String get dispatchComplete;
+
+  /// No description provided for @dispatchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save dispatch. Check the counts and try again.'**
+  String get dispatchFailed;
+
+  /// No description provided for @dispatchConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This dispatch could not sync. Review the booking and discard this local dispatch if the server copy is correct.'**
+  String get dispatchConflict;
 
   /// No description provided for @cancel.
   ///
