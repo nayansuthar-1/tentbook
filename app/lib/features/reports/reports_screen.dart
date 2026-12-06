@@ -96,7 +96,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 return const Center(child: CircularProgressIndicator());
               }
               return ListView(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                 children: [
                   Text(
                     strings.reportPeriod,
@@ -278,7 +278,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   }
 
   Widget _metric(String title, String value, IconData icon) => SizedBox(
-    width: 175,
+    width: 165,
     child: SummaryMetricCard(title: title, value: value, icon: icon),
   );
 

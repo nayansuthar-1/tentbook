@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/app_theme.dart';
 import '../../core/database/app_database.dart';
+import '../../core/widgets/tent_widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../onboarding/license_controller.dart';
 import '../profile/profile_repository.dart';
@@ -525,13 +527,45 @@ class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
           for (final member in state.members)
             Card(
               child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.orangeSoft,
+                  child: Text(
+                    member.name.isEmpty
+                        ? '?'
+                        : member.name.substring(0, 1).toUpperCase(),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleLarge?.copyWith(color: AppColors.orange),
+                  ),
+                ),
                 title: Text(member.name),
                 subtitle: Text(
-                  '${member.role} · ${member.isActive ? strings.staffActive : strings.staffInactive}',
+                  member.role,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
                 ),
-                trailing: member.role == 'owner'
-                    ? null
-                    : const Icon(Icons.edit_outlined),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TentStatusPill(
+                      label: member.isActive
+                          ? strings.staffActive
+                          : strings.staffInactive,
+                      tone: member.isActive
+                          ? TentStatusTone.green
+                          : TentStatusTone.red,
+                    ),
+                    if (member.role != 'owner') ...[
+                      const SizedBox(width: 8),
+                      const Icon(Icons.edit_outlined, size: 20),
+                    ],
+                  ],
+                ),
                 onTap: member.role == 'owner' ? null : () => _edit(member),
               ),
             ),

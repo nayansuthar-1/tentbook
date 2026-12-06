@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_format.dart';
+import '../../core/app_theme.dart';
 import '../../core/database/app_database.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../onboarding/license_controller.dart';
@@ -242,16 +243,38 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  Card(
+                    color: AppColors.redSoft,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.booking.venue ??
+                                widget.booking.eventStartDate,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            strings.returnLossTotal,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          Text(
+                            AppFormat.rupees(totalCharge),
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(color: AppColors.red),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   Text(
-                    widget.booking.venue ?? widget.booking.eventStartDate,
+                    strings.returnRemainingHint,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${strings.returnLossTotal}: ${AppFormat.rupees(totalCharge)}',
-                  ),
-                  const SizedBox(height: 12),
-                  Text(strings.returnRemainingHint),
+                  const SizedBox(height: 10),
                   for (final balance in data.balances)
                     Card(
                       child: Padding(

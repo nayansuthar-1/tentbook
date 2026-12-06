@@ -185,93 +185,93 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         final desktop = constraints.maxWidth >= AppLayout.desktopBreakpoint;
         final extended = constraints.maxWidth >= AppLayout.wideBreakpoint;
         return Scaffold(
-          appBar: AppBar(
-            toolbarHeight: 70,
-            title: Row(
+          appBar: desktop
+              ? AppBar(
+                  toolbarHeight: 70,
+                  title: Row(
+                    children: [
+                      const BrandBadge(size: 40),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          strings.appName,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : null,
+          body: SafeArea(
+            top: !desktop,
+            bottom: false,
+            child: Column(
               children: [
-                const BrandBadge(size: 40),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(
-                    strings.appName,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge,
+                if (access != LicenseAccess.active)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: LicenseStatusCard(
+                      state: license,
+                      onCheck: () => ref
+                          .read(licenseControllerProvider.notifier)
+                          .refresh(),
+                    ),
+                  ),
+                Expanded(
+                  child: Row(
+                    children: [
+                      if (desktop)
+                        NavigationRail(
+                          selectedIndex: _selectedIndex,
+                          onDestinationSelected: _select,
+                          extended: extended,
+                          labelType: extended
+                              ? NavigationRailLabelType.none
+                              : NavigationRailLabelType.all,
+                          destinations: [
+                            for (var index = 0; index < labels.length; index++)
+                              NavigationRailDestination(
+                                icon: Icon(_icons[index]),
+                                selectedIcon: Icon(
+                                  _icons[index],
+                                  color: AppColors.orange,
+                                ),
+                                label: Text(labels[index]),
+                              ),
+                          ],
+                        ),
+                      Expanded(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: AppLayout.maxContentWidth,
+                            ),
+                            child: switch (_selectedIndex) {
+                              0 => HomeDashboard(
+                                onBookings: () => _select(1),
+                                onNewBooking: _newBooking,
+                              ),
+                              1 => const BookingsScreen(),
+                              2 => const ItemsScreen(),
+                              3 => const FinanceScreen(),
+                              _ => const MorePanel(),
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          body: Column(
-            children: [
-              if (access != LicenseAccess.active)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: LicenseStatusCard(
-                    state: license,
-                    onCheck: () =>
-                        ref.read(licenseControllerProvider.notifier).refresh(),
-                  ),
-                ),
-              Expanded(
-                child: Row(
-                  children: [
-                    if (desktop)
-                      NavigationRail(
-                        selectedIndex: _selectedIndex,
-                        onDestinationSelected: _select,
-                        extended: extended,
-                        labelType: extended
-                            ? NavigationRailLabelType.none
-                            : NavigationRailLabelType.all,
-                        destinations: [
-                          for (var index = 0; index < labels.length; index++)
-                            NavigationRailDestination(
-                              icon: Icon(_icons[index]),
-                              selectedIcon: Icon(
-                                _icons[index],
-                                color: AppColors.orange,
-                              ),
-                              label: Text(labels[index]),
-                            ),
-                        ],
-                      ),
-                    Expanded(
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: AppLayout.maxContentWidth,
-                          ),
-                          child: switch (_selectedIndex) {
-                            0 => HomeDashboard(
-                              onBookings: () => _select(1),
-                              onNewBooking: _newBooking,
-                            ),
-                            1 => const BookingsScreen(),
-                            2 => const ItemsScreen(),
-                            3 => const FinanceScreen(),
-                            _ => const MorePanel(),
-                          },
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
           bottomNavigationBar: desktop
               ? null
-              : NavigationBar(
+              : TentBottomNavigation(
+                  labels: labels,
                   selectedIndex: _selectedIndex,
-                  onDestinationSelected: _select,
-                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                  destinations: [
-                    for (var index = 0; index < labels.length; index++)
-                      NavigationDestination(
-                        icon: Icon(_icons[index]),
-                        label: labels[index],
-                      ),
-                  ],
+                  onSelected: _select,
                 ),
         );
       },

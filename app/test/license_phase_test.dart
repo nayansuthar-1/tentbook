@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:tentbook_app/core/widgets/tent_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tentbook_app/core/database/app_database.dart';
@@ -400,7 +401,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), '9876543210');
     await tester.tap(find.text('Activate'));
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(TentBottomNavigation), findsOneWidget);
     await tester.tap(find.text('More').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Business profile').first);

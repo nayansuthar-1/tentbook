@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tentbook_app/core/database/app_database.dart';
+import 'package:tentbook_app/core/widgets/tent_widgets.dart';
 import 'package:tentbook_app/core/localization/locale_controller.dart';
 import 'package:tentbook_app/features/onboarding/license_controller.dart';
 import 'package:tentbook_app/features/profile/business_profile.dart';
@@ -114,7 +115,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(TentBottomNavigation), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('More').first);

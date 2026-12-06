@@ -201,8 +201,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('नई बुकिंग'), findsOneWidget);
-    await tester.tap(find.text('नई बुकिंग'));
+    expect(find.byTooltip('नई बुकिंग'), findsOneWidget);
+    await tester.tap(find.byTooltip('नई बुकिंग'));
     await tester.pumpAndSettle();
     expect(find.text('ग्राहक का नाम'), findsOneWidget);
     expect(tester.takeException(), isNull);

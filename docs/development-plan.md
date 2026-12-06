@@ -18,6 +18,8 @@ This plan records the latest user direction. It takes precedence over conflictin
 
 The PDF is one page showing 12 phone screens: activation, home, booking calendar, new booking, add items, dispatch, return, payment, invoice, dues, reports and staff. It uses warm neutral backgrounds, orange primary buttons, white cards, clear status colors, prominent rupee amounts and a five-destination bottom bar (Home, Bookings, Items, Money, More).
 
+The current app visual pass measures the reference at a 390 px phone width. Use `#FAF7F2` for the canvas, `#D9480F` for primary orange, `#1F2937` for main text, `#6B7280` for secondary text, and `#E8E2D9` for borders. Screen headings are 22 px; the activation heading is 26 px; section headings are 16 px; form and card text is mostly 12–15 px; prominent metrics are 26–28 px. The PDF embeds glyph outlines without a recoverable original font name. Bundled Inter closely matches its Latin glyph widths, and bundled Noto Sans Devanagari supports Hindi offline. The Inter assets are licensed under SIL OFL in `app/assets/fonts/INTER-OFL.txt`.
+
 Use these as the visual starting point for the business app. On wide web screens, adapt navigation and content into responsive rails, grids and bounded reading widths while keeping the same hierarchy and actions. The admin console has no dedicated reference screens; use the same visual language with layouts suited to seller workflows. Do not treat sample names, figures or dates in the PDF as real data. Validate readable type, large touch targets, keyboard access and Hindi text fit at phone and desktop widths.
 
 ## How each phase is handled

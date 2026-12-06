@@ -41,6 +41,7 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
     final license = ref.watch(licenseControllerProvider);
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 56,
         automaticallyImplyLeading: false,
         leading: license.snapshot == null
             ? null
@@ -79,18 +80,19 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final desktop = constraints.maxWidth >= AppLayout.desktopBreakpoint;
-          return Center(
+          return Align(
+            alignment: Alignment.topCenter,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
+              padding: EdgeInsets.fromLTRB(16, desktop ? 48 : 20, 16, 36),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 500),
+                constraints: const BoxConstraints(maxWidth: 430),
                 child: Container(
-                  padding: EdgeInsets.all(desktop ? 36 : 6),
+                  padding: EdgeInsets.all(desktop ? 36 : 0),
                   decoration: desktop
                       ? BoxDecoration(
                           color: AppColors.surface,
                           border: Border.all(color: AppColors.line),
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(16),
                         )
                       : null,
                   child: Form(
@@ -108,14 +110,14 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
                           ),
                           const SizedBox(height: 24),
                         ],
-                        const Center(child: BrandBadge(size: 72)),
-                        const SizedBox(height: 24),
+                        const Center(child: BrandBadge(size: 76)),
+                        const SizedBox(height: 16),
                         Text(
                           license.snapshot == null
                               ? strings.activateTitle
                               : strings.useAnotherLicense,
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineMedium,
+                          style: Theme.of(context).textTheme.headlineLarge,
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -124,15 +126,21 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: AppColors.muted),
                         ),
-                        const SizedBox(height: 34),
+                        const SizedBox(height: 36),
+                        Text(
+                          strings.licenseKey,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.muted),
+                        ),
+                        const SizedBox(height: 6),
                         TextFormField(
                           controller: _licenseKey,
                           textCapitalization: TextCapitalization.characters,
                           autocorrect: false,
                           maxLength: 39,
                           decoration: InputDecoration(
-                            labelText: strings.licenseKey,
                             hintText: strings.licenseKeyHint,
+                            counterText: '',
                           ),
                           validator: (value) =>
                               RegExp(
@@ -141,13 +149,18 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
                               ? null
                               : strings.invalidKey,
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 16),
+                        Text(
+                          strings.phoneNumber,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.muted),
+                        ),
+                        const SizedBox(height: 6),
                         TextFormField(
                           controller: _phone,
                           keyboardType: TextInputType.phone,
                           autofillHints: const [AutofillHints.telephoneNumber],
                           decoration: InputDecoration(
-                            labelText: strings.phoneNumber,
                             hintText: strings.phoneHint,
                           ),
                           validator: (value) {
@@ -162,7 +175,7 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
                                 : strings.phoneValidation;
                           },
                         ),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 16),
                         FilledButton(
                           onPressed: license.checking ? null : _activate,
                           child: Text(strings.activate),
@@ -180,7 +193,7 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
                         Text(
                           strings.internetNeeded,
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium
+                          style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: AppColors.muted),
                         ),
                       ],

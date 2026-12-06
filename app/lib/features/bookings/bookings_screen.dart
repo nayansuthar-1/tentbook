@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_theme.dart';
+import '../../core/widgets/tent_widgets.dart';
 import '../../core/database/app_database.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../finance/finance_screen.dart';
@@ -31,12 +33,13 @@ String bookingStatusLabel(AppLocalizations strings, String status) =>
       _ => status,
     };
 
-String _eventLabel(AppLocalizations strings, String event) => switch (event) {
-  'wedding' => strings.bookingWedding,
-  'mundan' => strings.bookingMundan,
-  'feast' => strings.bookingFeast,
-  _ => strings.bookingOther,
-};
+String bookingEventLabel(AppLocalizations strings, String event) =>
+    switch (event) {
+      'wedding' => strings.bookingWedding,
+      'mundan' => strings.bookingMundan,
+      'feast' => strings.bookingFeast,
+      _ => strings.bookingOther,
+    };
 
 Color _statusColor(BuildContext context, String status) => switch (status) {
   'confirmed' => Colors.green.shade700,
@@ -336,7 +339,7 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                         builder: (context) {
                           final day = week * 7 + column - firstWeekday + 1;
                           if (day < 1 || day > days) {
-                            return const SizedBox(height: 54);
+                            return const SizedBox(height: 46);
                           }
                           final current = DateTime(
                             _month.year,
@@ -363,13 +366,11 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                               onTap: () => setState(() => _selected = current),
                               borderRadius: BorderRadius.circular(12),
                               child: Container(
-                                height: 54,
+                                height: 46,
                                 margin: const EdgeInsets.all(2),
                                 decoration: BoxDecoration(
-                                  color: selected
-                                      ? theme.colorScheme.primaryContainer
-                                      : null,
-                                  borderRadius: BorderRadius.circular(12),
+                                  color: selected ? AppColors.orange : null,
+                                  borderRadius: BorderRadius.circular(24),
                                   border:
                                       DateUtils.isSameDay(
                                         current,
@@ -385,7 +386,15 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                                   children: [
                                     Text(
                                       '$day',
-                                      style: theme.textTheme.bodyMedium,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            color: selected
+                                                ? Colors.white
+                                                : AppColors.ink,
+                                            fontWeight: selected
+                                                ? FontWeight.w700
+                                                : FontWeight.w400,
+                                          ),
                                     ),
                                     if (count > 0)
                                       Row(
@@ -415,15 +424,6 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                                               ),
                                             ),
                                         ],
-                                      ),
-                                    if (count > 0)
-                                      Text(
-                                        '$count',
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                              color: theme.colorScheme.primary,
-                                              fontWeight: FontWeight.bold,
-                                            ),
                                       ),
                                   ],
                                 ),
@@ -493,30 +493,30 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                   ),
-                  FilledButton.icon(
+                  IconButton.filled(
+                    tooltip: strings.newBooking,
                     onPressed: writable
                         ? () => _openForm(null, customers)
                         : null,
                     icon: const Icon(Icons.add),
-                    label: Text(strings.newBooking),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              SegmentedButton<bool>(
-                segments: [
-                  ButtonSegment(
-                    value: true,
+              Row(
+                children: [
+                  ChoiceChip(
                     label: Text(strings.bookingMonthView),
+                    selected: _monthView,
+                    onSelected: (_) => setState(() => _monthView = true),
                   ),
-                  ButtonSegment(
-                    value: false,
+                  const SizedBox(width: 8),
+                  ChoiceChip(
                     label: Text(strings.bookingDayView),
+                    selected: !_monthView,
+                    onSelected: (_) => setState(() => _monthView = false),
                   ),
                 ],
-                selected: {_monthView},
-                onSelectionChanged: (value) =>
-                    setState(() => _monthView = value.first),
               ),
               const SizedBox(height: 12),
               if (_monthView)
@@ -614,30 +614,53 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                         children: [
                           Row(
                             children: [
+                              TentDateBadge(
+                                date: DateTime.parse(booking.eventStartDate),
+                              ),
+                              const SizedBox(width: 12),
                               Expanded(
-                                child: Text(
-                                  names[booking.customerId] ??
-                                      strings.bookingCustomer,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      names[booking.customerId] ??
+                                          strings.bookingCustomer,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleMedium,
+                                    ),
+                                    Text(
+                                      '${bookingEventLabel(strings, booking.eventType)} · ${booking.venue ?? booking.eventEndDate}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(color: AppColors.muted),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              Text(
-                                bookingStatusLabel(strings, booking.status),
-                                style: TextStyle(
-                                  color: _statusColor(context, booking.status),
-                                  fontWeight: FontWeight.bold,
+                              const SizedBox(width: 8),
+                              TentStatusPill(
+                                label: bookingStatusLabel(
+                                  strings,
+                                  booking.status,
                                 ),
+                                tone: switch (booking.status) {
+                                  'confirmed' ||
+                                  'returned' ||
+                                  'closed' => TentStatusTone.green,
+                                  'cancelled' => TentStatusTone.red,
+                                  'draft' => TentStatusTone.orange,
+                                  _ => TentStatusTone.neutral,
+                                },
                               ),
                             ],
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${_eventLabel(strings, booking.eventType)} · '
-                            '${booking.eventStartDate} – ${booking.eventEndDate}',
-                          ),
-                          if (booking.venue != null) Text(booking.venue!),
+                          const SizedBox(height: 6),
                           if (booking.cancellationReason != null)
                             Text(
                               '${strings.bookingCancelReason}: ${booking.cancellationReason}',
@@ -934,14 +957,13 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                _formLabel(context, strings.bookingCustomer),
                 DropdownButtonFormField<String?>(
                   initialValue: widget.customers.any((c) => c.id == _customerId)
                       ? _customerId
                       : null,
                   isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: strings.bookingCustomer,
-                  ),
+                  decoration: const InputDecoration(),
                   items: [
                     DropdownMenuItem(
                       value: null,
@@ -962,21 +984,21 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                 ),
                 if (_customerId == null) ...[
                   const SizedBox(height: 12),
+                  _formLabel(context, strings.bookingCustomerName),
                   TextFormField(
                     controller: _name,
                     maxLength: 160,
-                    decoration: InputDecoration(
-                      labelText: strings.bookingCustomerName,
-                    ),
+                    decoration: const InputDecoration(),
                     validator: (value) => value == null || value.trim().isEmpty
                         ? strings.requiredField
                         : null,
                   ),
+                  _formLabel(context, strings.phoneNumber),
                   TextFormField(
                     controller: _phone,
                     maxLength: 20,
                     keyboardType: TextInputType.phone,
-                    decoration: InputDecoration(labelText: strings.phoneNumber),
+                    decoration: const InputDecoration(),
                     validator: (value) {
                       final text = value?.trim() ?? '';
                       if (text.isEmpty) return null;
@@ -986,34 +1008,33 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                           : null;
                     },
                   ),
+                  _formLabel(context, strings.address),
                   TextFormField(
                     controller: _address,
                     maxLength: 500,
-                    decoration: InputDecoration(labelText: strings.address),
+                    decoration: const InputDecoration(),
                   ),
                 ],
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _eventType,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: strings.bookingEventType,
-                  ),
-                  items: [
+                _formLabel(context, strings.bookingEventType),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
                     for (final event in ['wedding', 'mundan', 'feast', 'other'])
-                      DropdownMenuItem(
-                        value: event,
-                        child: Text(_eventLabel(strings, event)),
+                      ChoiceChip(
+                        label: Text(bookingEventLabel(strings, event)),
+                        selected: _eventType == event,
+                        onSelected: (_) => setState(() => _eventType = event),
                       ),
                   ],
-                  onChanged: (value) =>
-                      setState(() => _eventType = value ?? _eventType),
                 ),
                 const SizedBox(height: 12),
+                _formLabel(context, strings.bookingVenue),
                 TextFormField(
                   controller: _venue,
                   maxLength: 500,
-                  decoration: InputDecoration(labelText: strings.bookingVenue),
+                  decoration: const InputDecoration(),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -1074,11 +1095,12 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
+                _formLabel(context, strings.bookingNotes),
                 TextFormField(
                   controller: _notes,
                   maxLength: 2000,
                   maxLines: 3,
-                  decoration: InputDecoration(labelText: strings.bookingNotes),
+                  decoration: const InputDecoration(),
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
@@ -1094,3 +1116,14 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
     );
   }
 }
+
+Widget _formLabel(BuildContext context, String label) => Padding(
+  padding: const EdgeInsets.only(bottom: 6),
+  child: Text(
+    label,
+    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: AppColors.ink,
+      fontWeight: FontWeight.w600,
+    ),
+  ),
+);

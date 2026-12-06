@@ -108,6 +108,8 @@ class ReportSnapshot {
     required this.openRupees,
     required this.overdueRupees,
     required this.allDuesRupees,
+    this.pendingCustomers = 0,
+    this.overdueBookings = 0,
     required this.dispatches,
     required this.returns,
     required this.todayDispatches,
@@ -125,6 +127,8 @@ class ReportSnapshot {
   final int openRupees;
   final int overdueRupees;
   final int allDuesRupees;
+  final int pendingCustomers;
+  final int overdueBookings;
   final int dispatches;
   final int returns;
   final int todayDispatches;
@@ -215,6 +219,8 @@ class ReportRepository {
     var open = 0;
     var overdue = 0;
     var allDues = 0;
+    final pendingCustomerIds = <String>{};
+    var overdueBookings = 0;
     for (final booking in bookings) {
       final selected = range.containsDate(booking.eventStartDate);
       if (selected) {
@@ -232,6 +238,13 @@ class ReportRepository {
       );
       if (booking.status != 'cancelled') {
         allDues += totals.dueRupees > 0 ? totals.dueRupees : 0;
+        if (totals.dueRupees > 0) {
+          pendingCustomerIds.add(booking.customerId);
+          if (booking.dueDate != null &&
+              booking.dueDate!.compareTo(today) < 0) {
+            overdueBookings++;
+          }
+        }
       }
       if (!selected) continue;
       final customerName =
@@ -361,6 +374,8 @@ class ReportRepository {
       openRupees: open,
       overdueRupees: overdue,
       allDuesRupees: allDues,
+      pendingCustomers: pendingCustomerIds.length,
+      overdueBookings: overdueBookings,
       dispatches: dispatchCount,
       returns: returnCount,
       todayDispatches: todayDispatches,

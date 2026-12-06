@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/generated/app_localizations.dart';
@@ -52,38 +53,172 @@ class SummaryMetricCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     color: background,
     child: Padding(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ),
-              Icon(icon, color: AppColors.muted, size: 21),
-            ],
+          Text(
+            title,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 5),
           Text(
             value,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            style: Theme.of(context).textTheme.displaySmall?.copyWith(
               color: valueColor ?? AppColors.ink,
             ),
           ),
           if (subtitle != null) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             Text(
               subtitle!,
               style: Theme.of(
                 context,
-              ).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+              ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
             ),
           ],
         ],
+      ),
+    ),
+  );
+}
+
+enum TentStatusTone { orange, green, red, neutral }
+
+class TentStatusPill extends StatelessWidget {
+  const TentStatusPill({
+    super.key,
+    required this.label,
+    this.tone = TentStatusTone.neutral,
+  });
+  final String label;
+  final TentStatusTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final (background, foreground) = switch (tone) {
+      TentStatusTone.orange => (AppColors.amberSoft, AppColors.amber),
+      TentStatusTone.green => (AppColors.greenSoft, AppColors.green),
+      TentStatusTone.red => (AppColors.redSoft, AppColors.red),
+      TentStatusTone.neutral => (AppColors.orangeSoft, AppColors.ink),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: foreground,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class TentDateBadge extends StatelessWidget {
+  const TentDateBadge({super.key, required this.date});
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 52,
+    height: 58,
+    decoration: BoxDecoration(
+      color: AppColors.orangeSoft,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          '${date.day}',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontSize: 20,
+            color: AppColors.orange,
+          ),
+        ),
+        Text(
+          DateFormat.MMM(
+            Localizations.localeOf(context).toLanguageTag(),
+          ).format(date).toUpperCase(),
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: AppColors.orange),
+        ),
+      ],
+    ),
+  );
+}
+
+class TentBottomNavigation extends StatelessWidget {
+  const TentBottomNavigation({
+    super.key,
+    required this.labels,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      color: AppColors.surface,
+      border: Border(top: BorderSide(color: AppColors.line)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: SizedBox(
+        height: 74,
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: i == selectedIndex,
+                  label: labels[i],
+                  child: InkWell(
+                    onTap: () => onSelected(i),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i == selectedIndex
+                                ? AppColors.orange
+                                : const Color(0xFFD1D5DB),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          labels[i],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: i == selectedIndex
+                                    ? AppColors.orange
+                                    : AppColors.muted,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     ),
   );

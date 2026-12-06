@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_theme.dart';
 import '../../core/database/app_database.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../bookings/booking_repository.dart';
@@ -17,6 +18,33 @@ class FinanceScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<FinanceScreen> createState() => _FinanceScreenState();
 }
+
+Widget _billRow(
+  BuildContext context,
+  String label,
+  String value, {
+  bool strong = false,
+}) => Padding(
+  padding: const EdgeInsets.symmetric(vertical: 4),
+  child: Row(
+    children: [
+      Expanded(
+        child: Text(
+          label,
+          style: strong
+              ? Theme.of(context).textTheme.titleMedium
+              : Theme.of(context).textTheme.bodyMedium,
+        ),
+      ),
+      Text(
+        value,
+        style: strong
+            ? Theme.of(context).textTheme.titleLarge
+            : Theme.of(context).textTheme.bodyMedium,
+      ),
+    ],
+  ),
+);
 
 class _FinanceScreenState extends ConsumerState<FinanceScreen> {
   bool unpaidOnly = true;
@@ -53,14 +81,20 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                 onChanged: (value) =>
                     setState(() => search = value.toLowerCase()),
               ),
-              SwitchListTile(
-                title: Text(
-                  unpaidOnly
-                      ? strings.financeFilterDue
-                      : strings.financeFilterAll,
-                ),
-                value: unpaidOnly,
-                onChanged: (value) => setState(() => unpaidOnly = value),
+              Row(
+                children: [
+                  ChoiceChip(
+                    label: Text(strings.financeFilterDue),
+                    selected: unpaidOnly,
+                    onSelected: (_) => setState(() => unpaidOnly = true),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: Text(strings.financeFilterAll),
+                    selected: !unpaidOnly,
+                    onSelected: (_) => setState(() => unpaidOnly = false),
+                  ),
+                ],
               ),
               FutureBuilder<List<BookingStatement>>(
                 future: Future.wait(
@@ -93,9 +127,39 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                               ? date
                               : b.dueRupees.compareTo(a.dueRupees);
                         });
-                  if (bills.isEmpty) return Text(strings.noMoney);
+                  final totalDue = result.data!.fold<int>(
+                    0,
+                    (sum, bill) => sum + bill.dueRupees,
+                  );
                   return Column(
                     children: [
+                      Card(
+                        color: AppColors.orangeTint,
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  strings.financeDue,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium,
+                                ),
+                              ),
+                              Text(
+                                InvoiceDocument.money(totalDue),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium
+                                    ?.copyWith(color: AppColors.orange),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (bills.isEmpty) Text(strings.noMoney),
                       for (final bill in bills)
                         Card(
                           child: ListTile(
@@ -394,11 +458,55 @@ class _FinanceBookingScreenState extends ConsumerState<FinanceBookingScreen> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Text(
-                '${strings.financeItems}: ${InvoiceDocument.money(bill.itemsRupees)}',
-              ),
-              Text(
-                '${strings.financeLoss}: ${InvoiceDocument.money(bill.lossRupees)}',
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        strings.financeDetails,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 12),
+                      _billRow(
+                        context,
+                        strings.financeItems,
+                        InvoiceDocument.money(bill.itemsRupees),
+                      ),
+                      _billRow(
+                        context,
+                        strings.financeLoss,
+                        InvoiceDocument.money(bill.lossRupees),
+                      ),
+                      const Divider(height: 24),
+                      _billRow(
+                        context,
+                        strings.financeTax,
+                        InvoiceDocument.money(bill.taxRupees),
+                      ),
+                      _billRow(
+                        context,
+                        strings.financeTotal,
+                        InvoiceDocument.money(bill.grandTotalRupees),
+                        strong: true,
+                      ),
+                      _billRow(
+                        context,
+                        strings.financePaid,
+                        InvoiceDocument.money(bill.paidRupees),
+                      ),
+                      _billRow(
+                        context,
+                        strings.financeDue,
+                        InvoiceDocument.money(bill.dueRupees),
+                        strong: true,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(_status(strings, bill.statusAt(DateTime.now()))),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -452,22 +560,7 @@ class _FinanceBookingScreenState extends ConsumerState<FinanceBookingScreen> {
                   onPressed: () => _save(shopId),
                   child: Text(strings.financeSave),
                 ),
-              const Divider(),
-              Text(
-                '${strings.financeTax}: ${InvoiceDocument.money(bill.taxRupees)}',
-              ),
-              Text(
-                '${strings.financeTotal}: ${InvoiceDocument.money(bill.grandTotalRupees)}',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              Text(
-                '${strings.financePaid}: ${InvoiceDocument.money(bill.paidRupees)}',
-              ),
-              Text(
-                '${strings.financeDue}: ${InvoiceDocument.money(bill.dueRupees)}',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              Text(_status(strings, bill.statusAt(DateTime.now()))),
+              const SizedBox(height: 12),
               if (writable)
                 OutlinedButton.icon(
                   onPressed: () => _addPayment(shopId),

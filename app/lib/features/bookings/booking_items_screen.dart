@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/app_format.dart';
+import '../../core/app_theme.dart';
 import '../../core/database/app_database.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../items/catalog_repository.dart';
@@ -489,7 +490,7 @@ class _BookingItemsScreenState extends ConsumerState<BookingItemsScreen> {
                             gridDelegate:
                                 SliverGridDelegateWithMaxCrossAxisExtent(
                                   maxCrossAxisExtent: 190,
-                                  mainAxisExtent: 205,
+                                  mainAxisExtent: 218,
                                   crossAxisSpacing: 10,
                                   mainAxisSpacing: 10,
                                 ),
@@ -512,10 +513,20 @@ class _BookingItemsScreenState extends ConsumerState<BookingItemsScreen> {
                                         CrossAxisAlignment.stretch,
                                     children: [
                                       Expanded(
-                                        child: _ItemPhoto(path: item.imagePath),
+                                        child: Container(
+                                          color: switch (index % 4) {
+                                            0 => AppColors.orangeSoft,
+                                            1 => AppColors.blueSoft,
+                                            2 => AppColors.greenSoft,
+                                            _ => AppColors.lavenderSoft,
+                                          },
+                                          child: _ItemPhoto(
+                                            path: item.imagePath,
+                                          ),
+                                        ),
                                       ),
                                       Padding(
-                                        padding: const EdgeInsets.all(8),
+                                        padding: const EdgeInsets.all(12),
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -529,10 +540,15 @@ class _BookingItemsScreenState extends ConsumerState<BookingItemsScreen> {
                                               ).textTheme.titleSmall,
                                             ),
                                             Text(
-                                              '${strings.bookingAvailable}: '
-                                              '${available[item.id] ?? 0}',
+                                              '${strings.bookingAvailable}: ${available[item.id] ?? 0}',
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall
+                                                  ?.copyWith(
+                                                    color: AppColors.muted,
+                                                  ),
                                             ),
                                             Text(
                                               count == null
@@ -542,6 +558,12 @@ class _BookingItemsScreenState extends ConsumerState<BookingItemsScreen> {
                                                   : '${strings.bookingQuantity}: $count',
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleSmall
+                                                  ?.copyWith(
+                                                    color: AppColors.orange,
+                                                  ),
                                             ),
                                           ],
                                         ),

@@ -181,23 +181,36 @@ class _DispatchScreenState extends ConsumerState<DispatchScreen> {
           return Form(
             key: _form,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.booking.venue ?? widget.booking.eventStartDate,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${strings.dispatchStaff}: ${record?.staffName ?? data.owner}',
+                        ),
+                        if (record != null)
+                          Text(
+                            '${strings.dispatchTime}: ${record.dispatchedAt.toLocal()}',
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
                 Text(
-                  widget.booking.venue ?? widget.booking.eventStartDate,
+                  strings.dispatchCountHint,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  '${strings.dispatchStaff}: ${record?.staffName ?? data.owner}',
-                ),
-                if (record != null)
-                  Text(
-                    '${strings.dispatchTime}: ${record.dispatchedAt.toLocal()}',
-                  ),
-                const SizedBox(height: 12),
-                Text(strings.dispatchCountHint),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 for (final line in data.lines)
                   Card(
                     child: Padding(
@@ -212,6 +225,9 @@ class _DispatchScreenState extends ConsumerState<DispatchScreen> {
                                   line.oneOffName ??
                                       data.names[line.itemId] ??
                                       strings.bookingItems,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium,
                                 ),
                                 Text(
                                   '${strings.bookingQuantity}: ${line.quantity} ${line.unit}',
