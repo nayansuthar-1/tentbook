@@ -11,6 +11,8 @@ import 'features/onboarding/activation_screen.dart';
 import 'features/onboarding/license_controller.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/sync/sync_screen.dart';
+import 'features/staff/staff_session.dart';
+import 'features/staff/staff_management_screen.dart';
 import 'l10n/generated/app_localizations.dart';
 
 Future<void> main() async {
@@ -49,15 +51,25 @@ class _TentBookAppState extends ConsumerState<TentBookApp>
   Timer? _refreshTimer;
   Timer? _tickTimer;
 
+  Future<void> _refreshAccess() async {
+    await ref.read(licenseControllerProvider.notifier).refresh();
+    if (!mounted) return;
+    final snapshot = ref.read(licenseControllerProvider).snapshot;
+    if (snapshot != null &&
+        ref.read(staffSessionProvider).shopId == snapshot.shopId) {
+      await ref.read(staffSessionProvider.notifier).refresh(snapshot);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(licenseControllerProvider.notifier).refresh();
+      if (mounted) unawaited(_refreshAccess());
     });
     _refreshTimer = Timer.periodic(const Duration(minutes: 15), (_) {
-      ref.read(licenseControllerProvider.notifier).refresh();
+      unawaited(_refreshAccess());
     });
     _tickTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       ref.read(licenseControllerProvider.notifier).tick();
@@ -67,7 +79,7 @@ class _TentBookAppState extends ConsumerState<TentBookApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      ref.read(licenseControllerProvider.notifier).refresh();
+      unawaited(_refreshAccess());
     }
   }
 
@@ -100,7 +112,10 @@ class _TentBookAppState extends ConsumerState<TentBookApp>
           builder: (context, ref, _) =>
               ref.watch(licenseControllerProvider).snapshot == null
               ? const ActivationScreen()
-              : const ProfileScreen(),
+              : (!ref.watch(staffSessionProvider).configured ||
+                    ref.watch(staffSessionProvider).current?.role == 'owner')
+              ? const ProfileScreen()
+              : const HomeScreen(),
         ),
       ),
       GoRoute(
@@ -109,7 +124,19 @@ class _TentBookAppState extends ConsumerState<TentBookApp>
           builder: (context, ref, _) =>
               ref.watch(licenseControllerProvider).snapshot == null
               ? const ActivationScreen()
-              : const SyncScreen(),
+              : (!ref.watch(staffSessionProvider).configured ||
+                    ref.watch(staffSessionProvider).current?.role == 'owner')
+              ? const SyncScreen()
+              : const HomeScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/staff',
+        builder: (context, state) => Consumer(
+          builder: (context, ref, _) =>
+              ref.watch(licenseControllerProvider).snapshot == null
+              ? const ActivationScreen()
+              : const StaffManagementScreen(),
         ),
       ),
     ],

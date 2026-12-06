@@ -181,6 +181,31 @@ class LocalActivityLogs extends SyncedTable {
   DateTimeColumn get occurredAt => dateTime()();
 }
 
+// Staff sees only these operational snapshots. The server never puts prices or
+// payment data in a staff assignment response.
+class LocalStaffTasks extends Table {
+  TextColumn get id => text()();
+  TextColumn get shopId => text()();
+  TextColumn get staffId => text()();
+  TextColumn get snapshotJson => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  @override
+  Set<Column> get primaryKey => {id, staffId};
+}
+
+class LocalStaffActions extends Table {
+  TextColumn get id => text()();
+  TextColumn get shopId => text()();
+  TextColumn get staffId => text()();
+  TextColumn get kind => text()();
+  TextColumn get payloadJson => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get syncedAt => dateTime().nullable()();
+  TextColumn get lastError => text().nullable()();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 class SyncOutbox extends Table {
   IntColumn get sequence => integer().autoIncrement()();
   TextColumn get shopId => text()();
@@ -218,6 +243,8 @@ class SyncStates extends Table {
     LocalPayments,
     LocalInvoices,
     LocalActivityLogs,
+    LocalStaffTasks,
+    LocalStaffActions,
     SyncOutbox,
     SyncStates,
   ],
@@ -237,7 +264,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -273,6 +300,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 9) {
         await m.addColumn(localInvoices, localInvoices.serverVersion);
+      }
+      if (from < 10) {
+        await m.createTable(localStaffTasks);
+        await m.createTable(localStaffActions);
       }
     },
   );

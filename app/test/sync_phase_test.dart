@@ -375,6 +375,8 @@ void main() {
       await BackupService(target).restore(bytes, shop);
       final legacy = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
       legacy['schemaVersion'] = 2;
+      (legacy['tables'] as Map<String, dynamic>).remove('local_staff_tasks');
+      (legacy['tables'] as Map<String, dynamic>).remove('local_staff_actions');
       for (final row
           in (legacy['tables'] as Map<String, dynamic>)['local_items']
               as List) {

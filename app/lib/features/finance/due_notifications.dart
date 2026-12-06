@@ -26,6 +26,11 @@ class DueNotifications {
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
 
+  Future<void> clear() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    await _plugin.cancelAll();
+  }
+
   static int _id(String value) {
     var hash = 2166136261;
     for (final unit in value.codeUnits) {

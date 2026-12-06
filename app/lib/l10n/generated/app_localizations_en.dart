@@ -982,4 +982,129 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get financeTerms => 'Terms';
+
+  @override
+  String get staffPinSetup => 'Set owner PIN';
+
+  @override
+  String get staffPinSetupHint =>
+      'Create a 6–12 digit PIN before adding staff.';
+
+  @override
+  String get staffLogin => 'Staff sign in';
+
+  @override
+  String get staffSelect => 'Select your name';
+
+  @override
+  String get staffPin => 'PIN (6–12 digits)';
+
+  @override
+  String get staffSignIn => 'Sign in';
+
+  @override
+  String get staffSignOut => 'Sign out';
+
+  @override
+  String get staffWrongPin =>
+      'PIN incorrect or account inactive. Connect to check again.';
+
+  @override
+  String get staffManage => 'Manage staff';
+
+  @override
+  String get staffAdd => 'Add staff';
+
+  @override
+  String get staffName => 'Name';
+
+  @override
+  String get staffPhone => 'Phone (optional)';
+
+  @override
+  String get staffRole => 'Role';
+
+  @override
+  String get staffManager => 'Manager';
+
+  @override
+  String get staffWorker => 'Staff';
+
+  @override
+  String get staffActive => 'Active';
+
+  @override
+  String get staffInactive => 'Inactive';
+
+  @override
+  String get staffSave => 'Save';
+
+  @override
+  String get staffAssign => 'Assign booking';
+
+  @override
+  String get staffUnassign => 'Remove assignment';
+
+  @override
+  String get staffActivity => 'Activity log';
+
+  @override
+  String get staffTasks => 'My assigned bookings';
+
+  @override
+  String get staffRefresh => 'Refresh assignments';
+
+  @override
+  String get staffNoTasks => 'No assigned bookings yet.';
+
+  @override
+  String get staffDispatch => 'Record dispatch';
+
+  @override
+  String get staffReturn => 'Record return';
+
+  @override
+  String get staffLoaded => 'Loaded count';
+
+  @override
+  String get staffReturned => 'Returned count';
+
+  @override
+  String get staffDamaged => 'Damaged count';
+
+  @override
+  String get staffLost => 'Lost count';
+
+  @override
+  String get staffRecipient => 'Customer representative';
+
+  @override
+  String get staffSavedOffline =>
+      'Saved on this device. It will sync after sign in online.';
+
+  @override
+  String get staffFailed => 'Could not complete this action.';
+
+  @override
+  String get staffPending => 'Pending sync';
+
+  @override
+  String get staffConflict =>
+      'This action could not be synced. Review the booking on the server.';
+
+  @override
+  String get staffUseServer => 'Discard local action and refresh';
+
+  @override
+  String get staffChangePin => 'Change my PIN';
+
+  @override
+  String get staffCurrentPin => 'Current PIN';
+
+  @override
+  String get staffNewPin => 'New PIN';
+
+  @override
+  String get staffNeedsOnline =>
+      'Connect once to verify staff access on this device.';
 }

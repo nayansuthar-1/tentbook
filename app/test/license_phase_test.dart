@@ -9,6 +9,7 @@ import 'package:tentbook_app/features/profile/business_profile.dart';
 import 'package:tentbook_app/features/profile/profile_repository.dart';
 import 'package:tentbook_app/features/profile/profile_screen.dart';
 import 'package:tentbook_app/features/sync/sync_controller.dart';
+import 'package:tentbook_app/features/staff/staff_session.dart';
 import 'package:tentbook_app/main.dart';
 
 class _Store implements ActivationStore {
@@ -81,15 +82,40 @@ class _LocaleStore implements LocaleStore {
 
 class _SyncGateway implements SyncGateway {
   @override
-  Future<BusinessProfile> uploadLogo(String key, String deviceId,
-      String? logoData) async => throw UnimplementedError();
+  Future<BusinessProfile> uploadLogo(
+    String key,
+    String deviceId,
+    String? logoData,
+  ) async => throw UnimplementedError();
   @override
-  Future<List<Map<String, dynamic>>> push(String key, String deviceId,
-      List<Map<String, dynamic>> changes) async => [];
+  Future<List<Map<String, dynamic>>> push(
+    String key,
+    String deviceId,
+    List<Map<String, dynamic>> changes,
+  ) async => [];
   @override
-  Future<Map<String, dynamic>> pull(String key, String deviceId,
-      int cursor) async => {'changes': <Map<String, dynamic>>[],
-        'nextCursor': cursor, 'hasMore': false};
+  Future<Map<String, dynamic>> pull(
+    String key,
+    String deviceId,
+    int cursor,
+  ) async => {
+    'changes': <Map<String, dynamic>>[],
+    'nextCursor': cursor,
+    'hasMore': false,
+  };
+}
+
+class _EmptyStaffGateway extends StaffGateway {
+  @override
+  Future<List<StaffMember>> list(LicenseSnapshot license) async => [];
+}
+
+class _MemoryStaffCache implements StaffCache {
+  final values = <String, String>{};
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
 }
 
 void main() {
@@ -127,6 +153,8 @@ void main() {
         overrides: [
           activationStoreProvider.overrideWithValue(store),
           licenseGatewayProvider.overrideWithValue(gateway),
+          staffGatewayProvider.overrideWithValue(_EmptyStaffGateway()),
+          staffCacheProvider.overrideWithValue(_MemoryStaffCache()),
           profileRepositoryProvider.overrideWithValue(profiles),
           appDatabaseProvider.overrideWithValue(database),
           syncGatewayProvider.overrideWithValue(_SyncGateway()),
@@ -231,8 +259,8 @@ void main() {
           createdAt: start,
           updatedAt: start,
         );
-    final database = AppDatabase(NativeDatabase.memory());
-    addTearDown(database.close);
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
       final gateway = _Gateway(
         LicenseVerification(
           valid: true,
@@ -261,6 +289,8 @@ void main() {
           initialLicenseProvider.overrideWithValue(old),
           activationStoreProvider.overrideWithValue(store),
           licenseGatewayProvider.overrideWithValue(gateway),
+          staffGatewayProvider.overrideWithValue(_EmptyStaffGateway()),
+          staffCacheProvider.overrideWithValue(_MemoryStaffCache()),
           profileRepositoryProvider.overrideWithValue(profiles),
           appDatabaseProvider.overrideWithValue(database),
           syncGatewayProvider.overrideWithValue(_SyncGateway()),
@@ -345,6 +375,8 @@ void main() {
       overrides: [
         activationStoreProvider.overrideWithValue(store),
         licenseGatewayProvider.overrideWithValue(gateway),
+        staffGatewayProvider.overrideWithValue(_EmptyStaffGateway()),
+        staffCacheProvider.overrideWithValue(_MemoryStaffCache()),
         profileRepositoryProvider.overrideWithValue(profiles),
         appDatabaseProvider.overrideWithValue(database),
         syncGatewayProvider.overrideWithValue(_SyncGateway()),

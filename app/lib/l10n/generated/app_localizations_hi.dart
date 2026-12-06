@@ -978,4 +978,129 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get financeTerms => 'शर्तें';
+
+  @override
+  String get staffPinSetup => 'मालिक का पिन सेट करें';
+
+  @override
+  String get staffPinSetupHint =>
+      'स्टाफ जोड़ने से पहले 6–12 अंकों का पिन बनाएं।';
+
+  @override
+  String get staffLogin => 'स्टाफ लॉग इन';
+
+  @override
+  String get staffSelect => 'अपना नाम चुनें';
+
+  @override
+  String get staffPin => 'पिन (6–12 अंक)';
+
+  @override
+  String get staffSignIn => 'लॉग इन करें';
+
+  @override
+  String get staffSignOut => 'लॉग आउट करें';
+
+  @override
+  String get staffWrongPin =>
+      'पिन गलत है या खाता बंद है। फिर से जांचने के लिए इंटरनेट जोड़ें।';
+
+  @override
+  String get staffManage => 'स्टाफ प्रबंधन';
+
+  @override
+  String get staffAdd => 'स्टाफ जोड़ें';
+
+  @override
+  String get staffName => 'नाम';
+
+  @override
+  String get staffPhone => 'फोन (वैकल्पिक)';
+
+  @override
+  String get staffRole => 'भूमिका';
+
+  @override
+  String get staffManager => 'प्रबंधक';
+
+  @override
+  String get staffWorker => 'स्टाफ';
+
+  @override
+  String get staffActive => 'सक्रिय';
+
+  @override
+  String get staffInactive => 'निष्क्रिय';
+
+  @override
+  String get staffSave => 'सहेजें';
+
+  @override
+  String get staffAssign => 'बुकिंग सौंपें';
+
+  @override
+  String get staffUnassign => 'सौंपना हटाएं';
+
+  @override
+  String get staffActivity => 'गतिविधि लॉग';
+
+  @override
+  String get staffTasks => 'मेरी सौंपी गई बुकिंग';
+
+  @override
+  String get staffRefresh => 'बुकिंग ताज़ा करें';
+
+  @override
+  String get staffNoTasks => 'अभी कोई बुकिंग नहीं सौंपी गई है।';
+
+  @override
+  String get staffDispatch => 'डिस्पैच दर्ज करें';
+
+  @override
+  String get staffReturn => 'वापसी दर्ज करें';
+
+  @override
+  String get staffLoaded => 'भरी मात्रा';
+
+  @override
+  String get staffReturned => 'लौटी मात्रा';
+
+  @override
+  String get staffDamaged => 'क्षतिग्रस्त मात्रा';
+
+  @override
+  String get staffLost => 'खोई मात्रा';
+
+  @override
+  String get staffRecipient => 'ग्राहक प्रतिनिधि';
+
+  @override
+  String get staffSavedOffline =>
+      'इस डिवाइस पर सहेजा गया। ऑनलाइन लॉग इन के बाद सिंक होगा।';
+
+  @override
+  String get staffFailed => 'यह काम पूरा नहीं हो सका।';
+
+  @override
+  String get staffPending => 'सिंक बाकी';
+
+  @override
+  String get staffConflict =>
+      'यह काम सिंक नहीं हो सका। सर्वर पर बुकिंग जांचें।';
+
+  @override
+  String get staffUseServer => 'इस डिवाइस का काम हटाकर ताज़ा करें';
+
+  @override
+  String get staffChangePin => 'मेरा पिन बदलें';
+
+  @override
+  String get staffCurrentPin => 'मौजूदा पिन';
+
+  @override
+  String get staffNewPin => 'नया पिन';
+
+  @override
+  String get staffNeedsOnline =>
+      'इस डिवाइस पर स्टाफ पहुंच जांचने के लिए एक बार इंटरनेट जोड़ें।';
 }

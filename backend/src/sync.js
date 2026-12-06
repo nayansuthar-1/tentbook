@@ -223,11 +223,12 @@ function allowedBookingChange(row, change) {
     row.status === 'confirmed' && change.data.status === 'cancelled';
 }
 
-export function syncRouter(pool, appLimit) {
+export function syncRouter(pool, appLimit, staffAuth) {
   const router = express.Router();
   const requireDevice = requireAppDevice(pool);
 
-  router.get('/v1/sync/pull', appLimit, requireDevice, async (req, res) => {
+  router.get('/v1/sync/pull', appLimit, requireDevice, staffAuth, async (req, res) => {
+    if (req.staff.role === 'staff') return res.status(403).json({ error: 'forbidden' });
     const input = cursorInput.parse(req.query);
     const result = await withShop(pool, req.shopId, (client) =>
       client.query(`SELECT version, entity_type, entity_id, payload FROM sync_changes
@@ -244,9 +245,23 @@ export function syncRouter(pool, appLimit) {
     });
   });
 
-  router.post('/v1/sync/push', appLimit, requireDevice, async (req, res) => {
+  router.post('/v1/sync/push', appLimit, requireDevice, staffAuth, async (req, res) => {
     const input = pushInput.parse(req.body);
+    if (req.staff.role === 'staff' && input.changes.some((change) =>
+      !['dispatch', 'return'].includes(change.entityType))) {
+      return res.status(403).json({ error: 'forbidden' });
+    }
     const results = await withShop(pool, req.shopId, async (client) => {
+      await client.query("SELECT set_config('tentbook.staff_id', $1, true)",
+        [req.staff.id ?? '']);
+      if (req.staff.role === 'staff') {
+        for (const change of input.changes) {
+          const assigned = await client.query(`SELECT 1 FROM booking_assignments
+            WHERE shop_id=$1 AND booking_id=$2 AND staff_id=$3`,
+          [req.shopId, change.data.bookingId, req.staff.id]);
+          if (!assigned.rowCount) return { forbidden: true };
+        }
+      }
       const output = [];
       for (const change of input.changes) {
         if (change.entityType === 'item' && change.operation === 'upsert') {
@@ -367,7 +382,8 @@ export function syncRouter(pool, appLimit) {
           const prior = previous?.payload;
           const d = change.data;
           const same = prior && prior.bookingId === d.bookingId &&
-            prior.staffName === d.staffName &&
+            (req.staff.id ? prior.staffId === req.staff.id :
+              prior.staffName === d.staffName) &&
             prior.customerRepresentative === d.customerRepresentative &&
             prior.proofImagePath === d.proofImagePath &&
             Date.parse(prior.dispatchedAt) === Date.parse(d.dispatchedAt) &&
@@ -382,7 +398,8 @@ export function syncRouter(pool, appLimit) {
           const prior = previous?.payload;
           const d = change.data;
           const same = prior && prior.bookingId === d.bookingId &&
-            prior.staffName === d.staffName && prior.notes === d.notes &&
+            (req.staff.id ? prior.staffId === req.staff.id :
+              prior.staffName === d.staffName) && prior.notes === d.notes &&
             Date.parse(prior.returnedAt) === Date.parse(d.returnedAt) &&
             prior.lines.length === d.lines.length && d.lines.every((line) =>
               prior.lines.some((saved) => saved.id === line.id &&
@@ -490,9 +507,10 @@ export function syncRouter(pool, appLimit) {
             continue;
           }
           const inserted = await client.query(`INSERT INTO dispatch_records
-            (id,shop_id,booking_id,staff_name,customer_representative,proof_image_path,dispatched_at)
-            VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO NOTHING RETURNING id`,
-          [change.id, req.shopId, d.bookingId, d.staffName,
+            (id,shop_id,booking_id,staff_id,staff_name,customer_representative,proof_image_path,dispatched_at)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (id) DO NOTHING RETURNING id`,
+          [change.id, req.shopId, d.bookingId, req.staff.id,
+            req.staff.name ?? d.staffName,
             d.customerRepresentative, d.proofImagePath, d.dispatchedAt]);
           if (!inserted.rowCount) {
             output.push({ id: change.id, status: 'conflict', version: 0,
@@ -547,9 +565,10 @@ export function syncRouter(pool, appLimit) {
             continue;
           }
           const inserted = await client.query(`INSERT INTO return_records
-            (id,shop_id,booking_id,staff_name,returned_at,notes)
-            VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO NOTHING RETURNING id`,
-          [change.id, req.shopId, d.bookingId, d.staffName, d.returnedAt, d.notes]);
+            (id,shop_id,booking_id,staff_id,staff_name,returned_at,notes)
+            VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO NOTHING RETURNING id`,
+          [change.id, req.shopId, d.bookingId, req.staff.id,
+            req.staff.name ?? d.staffName, d.returnedAt, d.notes]);
           if (!inserted.rowCount) {
             output.push({ id: change.id, status: 'conflict', version: 0,
               serverRecord: null });
@@ -669,6 +688,7 @@ export function syncRouter(pool, appLimit) {
       }
       return output;
     });
+    if (results.forbidden) return res.status(403).json({ error: 'not_assigned' });
     res.json({ results });
   });
   return router;

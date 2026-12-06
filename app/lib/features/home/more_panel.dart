@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/widgets/tent_widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../staff/staff_session.dart';
 
-class MorePanel extends StatelessWidget {
+class MorePanel extends ConsumerWidget {
   const MorePanel({super.key});
 
   void _showPreviewNotice(BuildContext context) {
@@ -15,8 +17,10 @@ class MorePanel extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
+    final staff = ref.watch(staffSessionProvider);
+    final owner = !staff.configured || staff.current?.role == 'owner';
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -48,50 +52,70 @@ class MorePanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        Card(
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 10,
+        if (owner)
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 10,
+              ),
+              leading: const Icon(
+                Icons.storefront_outlined,
+                color: AppColors.orange,
+              ),
+              title: Text(strings.businessProfile),
+              subtitle: Text(strings.businessProfileHint),
+              onTap: () => context.go('/profile'),
             ),
-            leading: const Icon(
-              Icons.storefront_outlined,
-              color: AppColors.orange,
-            ),
-            title: Text(strings.businessProfile),
-            subtitle: Text(strings.businessProfileHint),
-            onTap: () => context.go('/profile'),
           ),
-        ),
         const SizedBox(height: 14),
-        Card(
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 10,
+        if (owner)
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 10,
+              ),
+              leading: const Icon(Icons.sync_rounded, color: AppColors.orange),
+              title: Text(strings.syncAndBackup),
+              subtitle: Text(strings.syncExplanation),
+              onTap: () => context.go('/sync'),
             ),
-            leading: const Icon(Icons.sync_rounded, color: AppColors.orange),
-            title: Text(strings.syncAndBackup),
-            subtitle: Text(strings.syncExplanation),
-            onTap: () => context.go('/sync'),
           ),
-        ),
         const SizedBox(height: 14),
-        Card(
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 10,
+        if (owner)
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 10,
+              ),
+              leading: const Icon(
+                Icons.verified_user_outlined,
+                color: AppColors.orange,
+              ),
+              title: Text(strings.licenseActivation),
+              subtitle: Text(strings.licenseStatus),
+              onTap: () => context.go('/activate'),
             ),
-            leading: const Icon(
-              Icons.verified_user_outlined,
-              color: AppColors.orange,
-            ),
-            title: Text(strings.licenseActivation),
-            subtitle: Text(strings.licenseStatus),
-            onTap: () => context.go('/activate'),
           ),
-        ),
+        const SizedBox(height: 14),
+        if (staff.current != null)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.account_circle_outlined),
+              title: Text(staff.current!.name),
+              subtitle: Text(staff.current!.role),
+              trailing: TextButton.icon(
+                onPressed: () {
+                  ref.read(staffSessionProvider.notifier).logout();
+                  context.go('/');
+                },
+                icon: const Icon(Icons.logout),
+                label: Text(strings.staffSignOut),
+              ),
+            ),
+          ),
         const SizedBox(height: 14),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -103,7 +127,7 @@ class MorePanel extends StatelessWidget {
             final staff = _MoreTile(
               title: strings.staff,
               icon: Icons.people_outline_rounded,
-              onTap: () => _showPreviewNotice(context),
+              onTap: () => context.go('/staff'),
             );
             if (constraints.maxWidth < 560) {
               return Column(

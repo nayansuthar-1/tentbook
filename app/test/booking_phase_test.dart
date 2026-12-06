@@ -159,7 +159,7 @@ void main() {
       final backup = jsonDecode(
         utf8.decode(await BackupService(database).export(shop)),
       );
-      expect(backup['schemaVersion'], 9);
+      expect(backup['schemaVersion'], 10);
     },
   );
 

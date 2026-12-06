@@ -10,6 +10,7 @@ import '../bookings/booking_item_repository.dart';
 import '../dispatch/dispatch_repository.dart';
 import '../returns/return_repository.dart';
 import '../finance/finance_repository.dart';
+import '../staff/staff_auth.dart';
 import 'sync_repository.dart';
 
 class SyncStatus {
@@ -50,7 +51,11 @@ class HttpSyncGateway implements SyncGateway {
   final Dio _dio;
 
   Options _auth(String key, String deviceId) => Options(
-    headers: {'Authorization': 'License $key', 'X-Device-ID': deviceId},
+    headers: {
+      'Authorization': 'License $key',
+      'X-Device-ID': deviceId,
+      if (StaffAuth.token != null) 'X-Staff-Token': StaffAuth.token,
+    },
   );
 
   @override

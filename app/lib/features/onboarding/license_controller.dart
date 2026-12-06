@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
+import '../staff/staff_auth.dart';
 
 import '../profile/business_profile.dart';
 import '../profile/profile_repository.dart';
@@ -319,6 +320,7 @@ class HttpLicenseGateway implements LicenseGateway {
         headers: {
           'Authorization': 'License ${snapshot.licenseKey}',
           'X-Device-ID': snapshot.deviceId,
+          if (StaffAuth.token != null) 'X-Staff-Token': StaffAuth.token,
         },
       ),
     );
@@ -405,13 +407,15 @@ class LicenseController extends Notifier<LicenseState> {
       state = LicenseState(snapshot: snapshot, online: true);
       await syncPendingProfile();
       final current = state.snapshot!;
-      await ref
-          .read(syncControllerProvider.notifier)
-          .run(
-            shopId: current.shopId,
-            key: current.licenseKey,
-            deviceId: current.deviceId,
-          );
+      if (StaffAuth.role != 'staff') {
+        await ref
+            .read(syncControllerProvider.notifier)
+            .run(
+              shopId: current.shopId,
+              key: current.licenseKey,
+              deviceId: current.deviceId,
+            );
+      }
       return true;
     } on LicenseNetworkException {
       state = LicenseState(
@@ -469,13 +473,15 @@ class LicenseController extends Notifier<LicenseState> {
         state = LicenseState(snapshot: snapshot, online: true);
         await syncPendingProfile();
         final current = state.snapshot!;
-        await ref
-            .read(syncControllerProvider.notifier)
-            .run(
-              shopId: current.shopId,
-              key: current.licenseKey,
-              deviceId: current.deviceId,
-            );
+        if (StaffAuth.role != 'staff') {
+          await ref
+              .read(syncControllerProvider.notifier)
+              .run(
+                shopId: current.shopId,
+                key: current.licenseKey,
+                deviceId: current.deviceId,
+              );
+        }
       } else {
         final denied = LicenseSnapshot(
           licenseKey: old.licenseKey,

@@ -67,18 +67,20 @@ export function requireAppDevice(pool) {
   };
 }
 
-export function appProfileRouter(pool, authLimit) {
+export function appProfileRouter(pool, authLimit, staffAuth) {
   const router = express.Router();
   const requireDevice = requireAppDevice(pool);
 
-  router.get('/v1/app/profile', authLimit, requireDevice, async (req, res) => {
+  router.get('/v1/app/profile', authLimit, requireDevice, staffAuth, async (req, res) => {
+    if (req.staff.role !== 'owner') return res.status(403).json({ error: 'forbidden' });
     const result = await withShop(pool, req.shopId, (client) =>
       client.query(`SELECT ${columns} FROM shops WHERE id = $1 AND deleted_at IS NULL`, [req.shopId]));
     if (!result.rowCount) return res.status(404).json({ error: 'not_found' });
     res.json({ profile: publicProfile(result.rows[0]) });
   });
 
-  router.patch('/v1/app/profile', authLimit, requireDevice, async (req, res) => {
+  router.patch('/v1/app/profile', authLimit, requireDevice, staffAuth, async (req, res) => {
+    if (req.staff.role !== 'owner') return res.status(403).json({ error: 'forbidden' });
     const input = profileInput.parse(req.body);
     const profile = await withShop(pool, req.shopId, async (client) => {
       const result = await client.query(`UPDATE shops SET shop_name = $1, owner_name = $2,
@@ -89,21 +91,28 @@ export function appProfileRouter(pool, authLimit) {
         input.gstin, input.upiId, input.invoiceFooter, input.invoiceTerms, req.shopId]);
       if (!result.rowCount) return null;
       await client.query(`INSERT INTO activity_logs
-        (shop_id, action, target_type, target_id, details)
-        VALUES ($1, 'profile.update', 'shop', $1, $2)`,
-      [req.shopId, JSON.stringify({ fields: Object.keys(input) })]);
+        (shop_id, staff_id, action, target_type, target_id, details)
+        VALUES ($1, $2, 'profile.update', 'shop', $1, $3)`,
+      [req.shopId, req.staff.id, JSON.stringify({ fields: Object.keys(input) })]);
       return publicProfile(result.rows[0]);
     });
     if (!profile) return res.status(404).json({ error: 'not_found' });
     res.json({ profile });
   });
-  router.patch('/v1/app/profile/logo', authLimit, requireDevice, async (req, res) => {
+  router.patch('/v1/app/profile/logo', authLimit, requireDevice, staffAuth, async (req, res) => {
+    if (req.staff.role !== 'owner') return res.status(403).json({ error: 'forbidden' });
     const input = logoInput.parse(req.body);
     if (!validLogo(input.logoData)) return res.status(400).json({ error: 'invalid_logo' });
-    const result = await withShop(pool, req.shopId, (client) =>
-      client.query(`UPDATE shops SET logo_path = $1, updated_at = now()
-        WHERE id = $2 AND deleted_at IS NULL RETURNING ${columns}`,
-      [input.logoData, req.shopId]));
+    const result = await withShop(pool, req.shopId, async (client) => {
+      const updated = await client.query(`UPDATE shops SET logo_path = $1,
+        updated_at = now() WHERE id = $2 AND deleted_at IS NULL
+        RETURNING ${columns}`, [input.logoData, req.shopId]);
+      if (updated.rowCount) await client.query(`INSERT INTO activity_logs
+        (shop_id, staff_id, action, target_type, target_id)
+        VALUES ($1,$2,'profile.logo.update','shop',$1)`,
+      [req.shopId, req.staff.id]);
+      return updated;
+    });
     if (!result.rowCount) return res.status(404).json({ error: 'not_found' });
     res.json({ profile: publicProfile(result.rows[0]) });
   });

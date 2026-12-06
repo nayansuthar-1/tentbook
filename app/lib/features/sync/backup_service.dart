@@ -20,6 +20,8 @@ const _tables = [
   'local_payments',
   'local_invoices',
   'local_activity_logs',
+  'local_staff_tasks',
+  'local_staff_actions',
   'sync_outbox',
   'sync_states',
 ];
@@ -87,23 +89,24 @@ class BackupService {
     }
     final root = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
     if (root['format'] != 'tentbook-backup-v1' ||
-        (root['schemaVersion'] != database.schemaVersion &&
-            root['schemaVersion'] != 2 &&
-            root['schemaVersion'] != 3 &&
-            root['schemaVersion'] != 4 &&
-            root['schemaVersion'] != 5 &&
-            root['schemaVersion'] != 6 &&
-            root['schemaVersion'] != 7 &&
-            root['schemaVersion'] != 8) ||
+        (root['schemaVersion'] is! int ||
+            root['schemaVersion'] < 2 ||
+            root['schemaVersion'] > database.schemaVersion) ||
         root['shopId'] != shopId) {
       throw const FormatException('Backup format or shop mismatch');
     }
     final tables = root['tables'] as Map<String, dynamic>;
-    if (tables.length != _tables.length ||
-        !_tables.every((name) => tables[name] is List)) {
+    final expected = root['schemaVersion'] < 10
+        ? _tables.where(
+            (name) =>
+                name != 'local_staff_tasks' && name != 'local_staff_actions',
+          )
+        : _tables;
+    if (tables.length != expected.length ||
+        !expected.every((name) => tables[name] is List)) {
       throw const FormatException('Incomplete backup');
     }
-    for (final table in _tables) {
+    for (final table in expected) {
       for (final value in tables[table] as List) {
         if (value is! Map<String, dynamic> || value['shop_id'] != shopId) {
           throw const FormatException('Invalid backup row');
@@ -123,7 +126,10 @@ class BackupService {
     return BackupPreview(
       shopId,
       DateTime.parse(root['createdAt'] as String),
-      _tables.fold(0, (sum, table) => sum + (tables[table] as List).length),
+      _tables.fold(
+        0,
+        (sum, table) => sum + ((tables[table] as List?)?.length ?? 0),
+      ),
     );
   }
 
@@ -142,7 +148,7 @@ class BackupService {
           'DELETE FROM "$table" WHERE shop_id = ?',
           [shopId],
         );
-        for (final record in tables[table] as List) {
+        for (final record in (tables[table] as List?) ?? const []) {
           final row = {...record as Map<String, dynamic>};
           if (root['schemaVersion'] == 2 && table == 'local_items') {
             row['server_version'] = 0;

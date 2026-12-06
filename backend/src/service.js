@@ -10,6 +10,7 @@ import { hashPassword, verifyPassword } from './password.js';
 import { BillingError, sellerBillingRouter } from './seller_billing.js';
 import { appProfileRouter } from './app_profile.js';
 import { syncRouter } from './sync.js';
+import { requireStaff, staffRouter } from './staff.js';
 
 const loginInput = z.object({ email: z.email().max(254), password: z.string().min(1).max(1024) }).strict();
 const refreshInput = z.object({ refreshToken: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
@@ -292,8 +293,10 @@ export function createServer({ pool = createPool(), config = configFromEnv() } =
   app.locals.withShop = (shopId, action) => withShop(pool, shopId, action);
 
   app.use(sellerBillingRouter(pool, requireAdmin, appLimit));
-  app.use(appProfileRouter(pool, appLimit));
-  app.use(syncRouter(pool, appLimit));
+  const staffAuth = requireStaff(pool, config.secret);
+  app.use(staffRouter(pool, config.secret, authLimit, appLimit));
+  app.use(appProfileRouter(pool, appLimit, staffAuth));
+  app.use(syncRouter(pool, appLimit, staffAuth));
 
   app.use((error, _req, res, _next) => {
     if (error instanceof BillingError) return res.status(error.status).json({ error: error.code });

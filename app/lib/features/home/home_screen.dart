@@ -16,6 +16,9 @@ import '../sync/sync_controller.dart';
 import '../finance/finance_screen.dart';
 import '../finance/due_notifications.dart';
 import 'more_panel.dart';
+import '../staff/staff_session.dart';
+import '../staff/staff_login_screen.dart';
+import '../staff/staff_work_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -32,14 +35,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final shopId = ref.read(licenseControllerProvider).snapshot?.shopId;
-      if (shopId != null) {
-        unawaited(
-          ref
-              .read(dueNotificationsProvider)
-              .refresh(shopId, AppLocalizations.of(context))
-              .catchError((Object _) {}),
-        );
+      final snapshot = ref.read(licenseControllerProvider).snapshot;
+      if (snapshot != null) {
+        unawaited(ref.read(staffSessionProvider.notifier).load(snapshot));
       }
     });
   }
@@ -89,6 +87,76 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final staff = ref.watch(staffSessionProvider);
+    ref.listen<StaffState>(staffSessionProvider, (previous, next) {
+      if (next.verified &&
+          (previous?.verified != true ||
+              previous?.current?.id != next.current?.id) &&
+          (!next.configured ||
+              next.current?.role == 'owner' ||
+              next.current?.role == 'manager')) {
+        final shopId = ref.read(licenseControllerProvider).snapshot?.shopId;
+        if (shopId != null && mounted) {
+          unawaited(
+            ref
+                .read(dueNotificationsProvider)
+                .refresh(shopId, AppLocalizations.of(context))
+                .catchError((Object _) {}),
+          );
+        }
+      }
+    });
+    final currentShop = ref.watch(licenseControllerProvider).snapshot?.shopId;
+    if (staff.loading || staff.shopId != currentShop) {
+      if (currentShop != null && staff.shopId != currentShop) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            final snapshot = ref.read(licenseControllerProvider).snapshot;
+            if (snapshot != null) {
+              ref.read(staffSessionProvider.notifier).load(snapshot);
+            }
+          }
+        });
+      }
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (!staff.verified) {
+      final strings = AppLocalizations.of(context);
+      return Scaffold(
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(strings.staffNeedsOnline, textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () {
+                      final snapshot = ref
+                          .read(licenseControllerProvider)
+                          .snapshot;
+                      if (snapshot != null) {
+                        ref
+                            .read(staffSessionProvider.notifier)
+                            .refresh(snapshot);
+                      }
+                    },
+                    child: Text(strings.staffRefresh),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    if (staff.configured && staff.current == null) {
+      return const StaffLoginScreen();
+    }
+    if (staff.isStaff) return const StaffWorkScreen();
     final strings = AppLocalizations.of(context);
     final labels = [
       strings.home,

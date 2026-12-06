@@ -1957,6 +1957,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Terms'**
   String get financeTerms;
+
+  /// No description provided for @staffPinSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Set owner PIN'**
+  String get staffPinSetup;
+
+  /// No description provided for @staffPinSetupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a 6–12 digit PIN before adding staff.'**
+  String get staffPinSetupHint;
+
+  /// No description provided for @staffLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff sign in'**
+  String get staffLogin;
+
+  /// No description provided for @staffSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select your name'**
+  String get staffSelect;
+
+  /// No description provided for @staffPin.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN (6–12 digits)'**
+  String get staffPin;
+
+  /// No description provided for @staffSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get staffSignIn;
+
+  /// No description provided for @staffSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get staffSignOut;
+
+  /// No description provided for @staffWrongPin.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN incorrect or account inactive. Connect to check again.'**
+  String get staffWrongPin;
+
+  /// No description provided for @staffManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage staff'**
+  String get staffManage;
+
+  /// No description provided for @staffAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add staff'**
+  String get staffAdd;
+
+  /// No description provided for @staffName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get staffName;
+
+  /// No description provided for @staffPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone (optional)'**
+  String get staffPhone;
+
+  /// No description provided for @staffRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get staffRole;
+
+  /// No description provided for @staffManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get staffManager;
+
+  /// No description provided for @staffWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get staffWorker;
+
+  /// No description provided for @staffActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get staffActive;
+
+  /// No description provided for @staffInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get staffInactive;
+
+  /// No description provided for @staffSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get staffSave;
+
+  /// No description provided for @staffAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign booking'**
+  String get staffAssign;
+
+  /// No description provided for @staffUnassign.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove assignment'**
+  String get staffUnassign;
+
+  /// No description provided for @staffActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity log'**
+  String get staffActivity;
+
+  /// No description provided for @staffTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'My assigned bookings'**
+  String get staffTasks;
+
+  /// No description provided for @staffRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh assignments'**
+  String get staffRefresh;
+
+  /// No description provided for @staffNoTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No assigned bookings yet.'**
+  String get staffNoTasks;
+
+  /// No description provided for @staffDispatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Record dispatch'**
+  String get staffDispatch;
+
+  /// No description provided for @staffReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Record return'**
+  String get staffReturn;
+
+  /// No description provided for @staffLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded count'**
+  String get staffLoaded;
+
+  /// No description provided for @staffReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned count'**
+  String get staffReturned;
+
+  /// No description provided for @staffDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged count'**
+  String get staffDamaged;
+
+  /// No description provided for @staffLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost count'**
+  String get staffLost;
+
+  /// No description provided for @staffRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer representative'**
+  String get staffRecipient;
+
+  /// No description provided for @staffSavedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It will sync after sign in online.'**
+  String get staffSavedOffline;
+
+  /// No description provided for @staffFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete this action.'**
+  String get staffFailed;
+
+  /// No description provided for @staffPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending sync'**
+  String get staffPending;
+
+  /// No description provided for @staffConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This action could not be synced. Review the booking on the server.'**
+  String get staffConflict;
+
+  /// No description provided for @staffUseServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard local action and refresh'**
+  String get staffUseServer;
+
+  /// No description provided for @staffChangePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Change my PIN'**
+  String get staffChangePin;
+
+  /// No description provided for @staffCurrentPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Current PIN'**
+  String get staffCurrentPin;
+
+  /// No description provided for @staffNewPin.
+  ///
+  /// In en, this message translates to:
+  /// **'New PIN'**
+  String get staffNewPin;
+
+  /// No description provided for @staffNeedsOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect once to verify staff access on this device.'**
+  String get staffNeedsOnline;
 }
 
 class _AppLocalizationsDelegate

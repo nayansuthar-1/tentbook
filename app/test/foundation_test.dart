@@ -6,6 +6,7 @@ import 'package:tentbook_app/core/database/app_database.dart';
 import 'package:tentbook_app/core/localization/locale_controller.dart';
 import 'package:tentbook_app/features/onboarding/license_controller.dart';
 import 'package:tentbook_app/features/profile/business_profile.dart';
+import 'package:tentbook_app/features/staff/staff_session.dart';
 import 'package:tentbook_app/main.dart';
 
 class _MemoryLocaleStore implements LocaleStore {
@@ -45,6 +46,19 @@ class _OfflineGateway implements LicenseGateway {
     LicenseSnapshot snapshot,
     BusinessProfile profile,
   ) async => throw LicenseNetworkException();
+}
+
+class _EmptyStaffGateway extends StaffGateway {
+  @override
+  Future<List<StaffMember>> list(LicenseSnapshot license) async => [];
+}
+
+class _MemoryStaffCache implements StaffCache {
+  final values = <String, String>{};
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
 }
 
 void main() {
@@ -93,6 +107,8 @@ void main() {
           activationStoreProvider.overrideWithValue(activation),
           initialLicenseProvider.overrideWithValue(activation.snapshot),
           licenseGatewayProvider.overrideWithValue(_OfflineGateway()),
+          staffGatewayProvider.overrideWithValue(_EmptyStaffGateway()),
+          staffCacheProvider.overrideWithValue(_MemoryStaffCache()),
         ],
         child: const TentBookApp(),
       ),
