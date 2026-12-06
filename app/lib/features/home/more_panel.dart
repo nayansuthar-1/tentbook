@@ -10,12 +10,6 @@ import '../staff/staff_session.dart';
 class MorePanel extends ConsumerWidget {
   const MorePanel({super.key});
 
-  void _showPreviewNotice(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).previewNotice)),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
@@ -122,7 +116,7 @@ class MorePanel extends ConsumerWidget {
             final reports = _MoreTile(
               title: strings.reports,
               icon: Icons.bar_chart_rounded,
-              onTap: () => _showPreviewNotice(context),
+              onTap: () => context.go('/reports'),
             );
             final staff = _MoreTile(
               title: strings.staff,

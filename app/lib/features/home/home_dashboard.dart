@@ -8,6 +8,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../bookings/booking_repository.dart';
 import '../bookings/bookings_screen.dart';
 import '../onboarding/license_controller.dart';
+import '../reports/report_repository.dart';
 
 class HomeDashboard extends ConsumerWidget {
   const HomeDashboard({
@@ -38,53 +39,64 @@ class HomeDashboard extends ConsumerWidget {
           ).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
         ),
         const SizedBox(height: 22),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final dispatch = SummaryMetricCard(
-              title: strings.dispatchToday,
-              value: '0',
-              icon: Icons.local_shipping_outlined,
-              valueColor: AppColors.orange,
-            );
-            final returns = SummaryMetricCard(
-              title: strings.returnsToday,
-              value: '0',
-              icon: Icons.assignment_return_outlined,
-            );
-            final dues = SummaryMetricCard(
-              title: strings.totalDues,
-              value: AppFormat.rupees(0),
-              icon: Icons.currency_rupee_rounded,
-              subtitle: strings.customersPending,
-              valueColor: AppColors.red,
-              background: AppColors.orangeSoft,
-            );
-            if (constraints.maxWidth >= 760) {
-              return Row(
-                children: [
-                  Expanded(child: dispatch),
-                  const SizedBox(width: 12),
-                  Expanded(child: returns),
-                  const SizedBox(width: 12),
-                  Expanded(child: dues),
-                ],
+        if (shopId != null)
+          StreamBuilder<ReportSnapshot>(
+            stream: ref
+                .read(reportRepositoryProvider)
+                .watch(shopId, ReportRange.all),
+            builder: (context, reportResult) {
+              final report = reportResult.data;
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final dispatch = SummaryMetricCard(
+                    title: strings.dispatchToday,
+                    value: report == null ? '…' : '${report.todayDispatches}',
+                    icon: Icons.local_shipping_outlined,
+                    valueColor: AppColors.orange,
+                  );
+                  final returns = SummaryMetricCard(
+                    title: strings.returnsToday,
+                    value: report == null ? '…' : '${report.todayReturns}',
+                    icon: Icons.assignment_return_outlined,
+                  );
+                  final dues = SummaryMetricCard(
+                    title: strings.totalDues,
+                    value: report == null
+                        ? '…'
+                        : AppFormat.rupees(report.allDuesRupees),
+                    icon: Icons.currency_rupee_rounded,
+                    subtitle: strings.customersPending,
+                    valueColor: AppColors.red,
+                    background: AppColors.orangeSoft,
+                  );
+                  if (constraints.maxWidth >= 760) {
+                    return Row(
+                      children: [
+                        Expanded(child: dispatch),
+                        const SizedBox(width: 12),
+                        Expanded(child: returns),
+                        const SizedBox(width: 12),
+                        Expanded(child: dues),
+                      ],
+                    );
+                  }
+                  return Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: dispatch),
+                          const SizedBox(width: 10),
+                          Expanded(child: returns),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(width: double.infinity, child: dues),
+                    ],
+                  );
+                },
               );
-            }
-            return Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: dispatch),
-                    const SizedBox(width: 10),
-                    Expanded(child: returns),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                SizedBox(width: double.infinity, child: dues),
-              ],
-            );
-          },
-        ),
+            },
+          ),
         const SizedBox(height: 28),
         Row(
           children: [
@@ -170,25 +182,6 @@ class HomeDashboard extends ConsumerWidget {
               ],
             );
           },
-        ),
-        const SizedBox(height: 18),
-        Card(
-          color: AppColors.blueSoft,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const Icon(Icons.info_outline_rounded, color: AppColors.ink),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    strings.previewNotice,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
       ],
     );

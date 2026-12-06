@@ -2197,6 +2197,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connect once to verify staff access on this device.'**
   String get staffNeedsOnline;
+
+  /// No description provided for @reportPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Report period'**
+  String get reportPeriod;
+
+  /// No description provided for @reportThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get reportThisMonth;
+
+  /// No description provided for @reportAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get reportAllTime;
+
+  /// No description provided for @reportDateBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings and bills use the event start date; cash uses payment date; movement and loss use dispatch or return date. Open and overdue balances show the current balance for bookings in this period.'**
+  String get reportDateBasis;
+
+  /// No description provided for @reportBookingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings'**
+  String get reportBookingCount;
+
+  /// No description provided for @reportDispatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatches'**
+  String get reportDispatches;
+
+  /// No description provided for @reportReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Return visits'**
+  String get reportReturns;
+
+  /// No description provided for @reportBilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed'**
+  String get reportBilled;
+
+  /// No description provided for @reportCashReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments received'**
+  String get reportCashReceived;
+
+  /// No description provided for @reportOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open balance'**
+  String get reportOpen;
+
+  /// No description provided for @reportOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get reportOverdue;
+
+  /// No description provided for @reportLossCharges.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss charges'**
+  String get reportLossCharges;
+
+  /// No description provided for @reportBookingsByStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings by status'**
+  String get reportBookingsByStatus;
+
+  /// No description provided for @reportMovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Item movement and loss'**
+  String get reportMovement;
+
+  /// No description provided for @reportTopCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Top customers'**
+  String get reportTopCustomers;
+
+  /// No description provided for @reportTopItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Top items'**
+  String get reportTopItems;
+
+  /// No description provided for @reportExportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get reportExportCsv;
+
+  /// No description provided for @reportExportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PDF'**
+  String get reportExportPdf;
+
+  /// No description provided for @reportExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export this report.'**
+  String get reportExportFailed;
+
+  /// No description provided for @reportLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the report.'**
+  String get reportLoadFailed;
+
+  /// No description provided for @reportMoreInExport.
+  ///
+  /// In en, this message translates to:
+  /// **'More rows are included in the export.'**
+  String get reportMoreInExport;
+
+  /// No description provided for @reportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No records in this period.'**
+  String get reportEmpty;
 }
 
 class _AppLocalizationsDelegate

@@ -41,6 +41,73 @@ class BookingStatement {
   }
 }
 
+// Keep report and booking-screen totals on the same integer-rupee calculation.
+class BookingTotals {
+  const BookingTotals({
+    required this.itemsRupees,
+    required this.lossRupees,
+    required this.taxRupees,
+    required this.grandTotalRupees,
+    required this.paidRupees,
+  });
+  final int itemsRupees;
+  final int lossRupees;
+  final int taxRupees;
+  final int grandTotalRupees;
+  final int paidRupees;
+  int get dueRupees => grandTotalRupees - paidRupees;
+}
+
+BookingTotals calculateBookingTotals(
+  LocalBooking booking,
+  Iterable<LocalBookingItem> bookingLines,
+  Iterable<LocalReturnLine> returnLines,
+  Iterable<LocalPayment> payments,
+) {
+  final days =
+      DateTime.parse('${booking.eventEndDate}T00:00:00Z')
+          .difference(DateTime.parse('${booking.eventStartDate}T00:00:00Z'))
+          .inDays +
+      1;
+  final lines = bookingLines.toList();
+  final rates = {for (final line in lines) line.id: line.lossChargeRupees};
+  final items = lines.fold<int>(
+    0,
+    (sum, line) =>
+        sum +
+        line.quantity *
+            line.rateRupees *
+            (line.pricingMode == 'per_day' ? days : 1),
+  );
+  final loss = returnLines.fold<int>(
+    0,
+    (sum, line) =>
+        sum +
+        (line.chargeWaived
+            ? 0
+            : line.chargeOverrideRupees ??
+                  (line.lostQuantity + line.damagedQuantity) *
+                      (rates[line.bookingItemId] ?? 0)),
+  );
+  final taxable =
+      (items + loss + booking.extraChargesRupees - booking.discountRupees)
+          .clamp(0, 1 << 62);
+  final tax = booking.gstEnabled
+      ? (taxable * booking.gstBasisPoints + 5000) ~/ 10000
+      : 0;
+  final paid = payments.fold<int>(
+    0,
+    (sum, payment) => sum + payment.amountRupees,
+  );
+  return BookingTotals(
+    itemsRupees: items,
+    lossRupees: loss,
+    taxRupees: tax,
+    grandTotalRupees: taxable + tax,
+    paidRupees: paid,
+  );
+}
+
 class FinanceRepository {
   FinanceRepository(this.database);
   final AppDatabase database;
@@ -152,14 +219,12 @@ class FinanceRepository {
             .difference(DateTime.parse('${booking.eventStartDate}T00:00:00Z'))
             .inDays +
         1;
-    var itemsTotal = 0;
     final lines = <Map<String, dynamic>>[];
     for (final line in bookingLines) {
       final amount =
           line.quantity *
           line.rateRupees *
           (line.pricingMode == 'per_day' ? days : 1);
-      itemsTotal += amount;
       lines.add({
         'name': line.oneOffName ?? names[line.itemId] ?? 'Item',
         'quantity': line.quantity,
@@ -178,22 +243,6 @@ class FinanceRepository {
                   t.deletedAt.isNull(),
             ))
             .get();
-    final lossRates = {
-      for (final line in bookingLines) line.id: line.lossChargeRupees,
-    };
-    var loss = 0;
-    for (final line in returns) {
-      loss += line.chargeWaived
-          ? 0
-          : line.chargeOverrideRupees ??
-                (line.lostQuantity + line.damagedQuantity) *
-                    (lossRates[line.bookingItemId] ?? 0);
-    }
-    final subtotal = itemsTotal + loss + booking.extraChargesRupees;
-    final taxable = (subtotal - booking.discountRupees).clamp(0, 1 << 62);
-    final tax = booking.gstEnabled
-        ? (taxable * booking.gstBasisPoints + 5000) ~/ 10000
-        : 0;
     final payments =
         await (database.select(database.localPayments)
               ..where(
@@ -204,19 +253,21 @@ class FinanceRepository {
               )
               ..orderBy([(t) => OrderingTerm.asc(t.paidAt)]))
             .get();
-    final paid = payments.fold<int>(
-      0,
-      (sum, payment) => sum + payment.amountRupees,
+    final totals = calculateBookingTotals(
+      booking,
+      bookingLines,
+      returns,
+      payments,
     );
     return BookingStatement(
       booking: booking,
       lines: lines,
       payments: payments,
-      itemsRupees: itemsTotal,
-      lossRupees: loss,
-      taxRupees: tax,
-      grandTotalRupees: taxable + tax,
-      paidRupees: paid,
+      itemsRupees: totals.itemsRupees,
+      lossRupees: totals.lossRupees,
+      taxRupees: totals.taxRupees,
+      grandTotalRupees: totals.grandTotalRupees,
+      paidRupees: totals.paidRupees,
     );
   }
 
@@ -230,12 +281,15 @@ class FinanceRepository {
     String? dueDate,
   }) async {
     final parsedDueDate = dueDate == null ? null : DateTime.tryParse(dueDate);
-    final normalizedDueDate = parsedDueDate == null ? null :
-      '${parsedDueDate.year.toString().padLeft(4, '0')}-'
-      '${parsedDueDate.month.toString().padLeft(2, '0')}-'
-      '${parsedDueDate.day.toString().padLeft(2, '0')}';
-    if (extras < 0 || extras > 1000000000 ||
-        discount < 0 || discount > 1000000000 ||
+    final normalizedDueDate = parsedDueDate == null
+        ? null
+        : '${parsedDueDate.year.toString().padLeft(4, '0')}-'
+              '${parsedDueDate.month.toString().padLeft(2, '0')}-'
+              '${parsedDueDate.day.toString().padLeft(2, '0')}';
+    if (extras < 0 ||
+        extras > 1000000000 ||
+        discount < 0 ||
+        discount > 1000000000 ||
         gstBasisPoints < 0 ||
         gstBasisPoints > 10000 ||
         (dueDate != null && dueDate != normalizedDueDate)) {
@@ -281,7 +335,8 @@ class FinanceRepository {
   }) async {
     if (!['advance', 'deposit', 'partial', 'final'].contains(kind) ||
         !['cash', 'upi', 'bank'].contains(mode) ||
-        amountRupees <= 0 || amountRupees > 1000000000 ||
+        amountRupees <= 0 ||
+        amountRupees > 1000000000 ||
         (note?.length ?? 0) > 2000) {
       throw ArgumentError('Invalid payment');
     }
@@ -377,7 +432,8 @@ class FinanceRepository {
     };
     final snapshotJson = jsonEncode(snapshot);
     if (statement.grandTotalRupees > 1000000000 ||
-        statement.paidRupees < 0 || statement.paidRupees > 1000000000 ||
+        statement.paidRupees < 0 ||
+        statement.paidRupees > 1000000000 ||
         statement.dueRupees.abs() > 1000000000 ||
         snapshotJson.length > 1500000) {
       throw ArgumentError('Invoice exceeds supported limits');

@@ -13,6 +13,7 @@ import 'features/profile/profile_screen.dart';
 import 'features/sync/sync_screen.dart';
 import 'features/staff/staff_session.dart';
 import 'features/staff/staff_management_screen.dart';
+import 'features/reports/reports_screen.dart';
 import 'l10n/generated/app_localizations.dart';
 
 Future<void> main() async {
@@ -137,6 +138,19 @@ class _TentBookAppState extends ConsumerState<TentBookApp>
               ref.watch(licenseControllerProvider).snapshot == null
               ? const ActivationScreen()
               : const StaffManagementScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/reports',
+        builder: (context, state) => Consumer(
+          builder: (context, ref, _) =>
+              ref.watch(licenseControllerProvider).snapshot == null
+              ? const ActivationScreen()
+              : (!ref.watch(staffSessionProvider).configured ||
+                    ref.watch(staffSessionProvider).current?.role == 'owner' ||
+                    ref.watch(staffSessionProvider).current?.role == 'manager')
+              ? const ReportsScreen()
+              : const HomeScreen(),
         ),
       ),
     ],

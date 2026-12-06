@@ -1107,4 +1107,71 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get staffNeedsOnline =>
       'Connect once to verify staff access on this device.';
+
+  @override
+  String get reportPeriod => 'Report period';
+
+  @override
+  String get reportThisMonth => 'This month';
+
+  @override
+  String get reportAllTime => 'All time';
+
+  @override
+  String get reportDateBasis =>
+      'Bookings and bills use the event start date; cash uses payment date; movement and loss use dispatch or return date. Open and overdue balances show the current balance for bookings in this period.';
+
+  @override
+  String get reportBookingCount => 'Bookings';
+
+  @override
+  String get reportDispatches => 'Dispatches';
+
+  @override
+  String get reportReturns => 'Return visits';
+
+  @override
+  String get reportBilled => 'Billed';
+
+  @override
+  String get reportCashReceived => 'Payments received';
+
+  @override
+  String get reportOpen => 'Open balance';
+
+  @override
+  String get reportOverdue => 'Overdue';
+
+  @override
+  String get reportLossCharges => 'Loss charges';
+
+  @override
+  String get reportBookingsByStatus => 'Bookings by status';
+
+  @override
+  String get reportMovement => 'Item movement and loss';
+
+  @override
+  String get reportTopCustomers => 'Top customers';
+
+  @override
+  String get reportTopItems => 'Top items';
+
+  @override
+  String get reportExportCsv => 'Export CSV';
+
+  @override
+  String get reportExportPdf => 'Export PDF';
+
+  @override
+  String get reportExportFailed => 'Could not export this report.';
+
+  @override
+  String get reportLoadFailed => 'Could not load the report.';
+
+  @override
+  String get reportMoreInExport => 'More rows are included in the export.';
+
+  @override
+  String get reportEmpty => 'No records in this period.';
 }

@@ -1103,4 +1103,71 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get staffNeedsOnline =>
       'इस डिवाइस पर स्टाफ पहुंच जांचने के लिए एक बार इंटरनेट जोड़ें।';
+
+  @override
+  String get reportPeriod => 'रिपोर्ट की अवधि';
+
+  @override
+  String get reportThisMonth => 'इस महीने';
+
+  @override
+  String get reportAllTime => 'पूरा समय';
+
+  @override
+  String get reportDateBasis =>
+      'बुकिंग और बिल कार्यक्रम की शुरू तारीख से, भुगतान जमा होने की तारीख से, और सामान व नुकसान भेजने या वापसी की तारीख से गिने जाते हैं। बकाया चुनी हुई अवधि की बुकिंग का वर्तमान बकाया है।';
+
+  @override
+  String get reportBookingCount => 'बुकिंग';
+
+  @override
+  String get reportDispatches => 'भेजे गए';
+
+  @override
+  String get reportReturns => 'वापसी दर्ज';
+
+  @override
+  String get reportBilled => 'बिल राशि';
+
+  @override
+  String get reportCashReceived => 'प्राप्त भुगतान';
+
+  @override
+  String get reportOpen => 'बकाया राशि';
+
+  @override
+  String get reportOverdue => 'समय से बाकी';
+
+  @override
+  String get reportLossCharges => 'नुकसान शुल्क';
+
+  @override
+  String get reportBookingsByStatus => 'स्थिति अनुसार बुकिंग';
+
+  @override
+  String get reportMovement => 'सामान की आवाजाही और नुकसान';
+
+  @override
+  String get reportTopCustomers => 'मुख्य ग्राहक';
+
+  @override
+  String get reportTopItems => 'सबसे अधिक भेजा गया सामान';
+
+  @override
+  String get reportExportCsv => 'CSV निकालें';
+
+  @override
+  String get reportExportPdf => 'PDF निकालें';
+
+  @override
+  String get reportExportFailed => 'रिपोर्ट नहीं निकाली जा सकी।';
+
+  @override
+  String get reportLoadFailed => 'रिपोर्ट नहीं खुल सकी।';
+
+  @override
+  String get reportMoreInExport => 'बाकी पंक्तियाँ निर्यात फ़ाइल में हैं।';
+
+  @override
+  String get reportEmpty => 'इस अवधि में कोई रिकॉर्ड नहीं है।';
 }
