@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -181,6 +183,9 @@ class SyncRepository {
     String? bookingItemId,
     String? dispatchId,
     String? returnId,
+    String? financeBookingId,
+    String? paymentId,
+    String? invoiceId,
     int? version,
   }) => database.transaction(() async {
     await (database.delete(database.syncOutbox)
@@ -257,6 +262,22 @@ class SyncRepository {
             ..where((t) => t.shopId.equals(shopId) & t.id.equals(returnId)))
           .write(LocalReturnRecordsCompanion(serverVersion: Value(version)));
     }
+    if (financeBookingId != null && version != null) {
+      await (database.update(database.localBookings)..where(
+            (t) => t.shopId.equals(shopId) & t.id.equals(financeBookingId),
+          ))
+          .write(LocalBookingsCompanion(serverVersion: Value(version)));
+    }
+    if (paymentId != null && version != null) {
+      await (database.update(database.localPayments)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(paymentId)))
+          .write(LocalPaymentsCompanion(serverVersion: Value(version)));
+    }
+    if (invoiceId != null && version != null) {
+      await (database.update(database.localInvoices)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(invoiceId)))
+          .write(LocalInvoicesCompanion(serverVersion: Value(version)));
+    }
   });
 
   Future<void> markConflict(
@@ -286,6 +307,18 @@ class SyncRepository {
       await (database.update(database.localReturnRecords)
             ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
           .write(LocalReturnRecordsCompanion(serverVersion: Value(version)));
+    } else if (entityType == 'payment') {
+      await (database.update(database.localPayments)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
+          .write(LocalPaymentsCompanion(serverVersion: Value(version)));
+    } else if (entityType == 'invoice') {
+      await (database.update(database.localInvoices)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
+          .write(LocalInvoicesCompanion(serverVersion: Value(version)));
+    } else if (entityType == 'booking_finance') {
+      await (database.update(database.localBookings)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
+          .write(LocalBookingsCompanion(serverVersion: Value(version)));
     } else {
       await (database.update(database.localCustomers)
             ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
@@ -362,6 +395,18 @@ class SyncRepository {
             ))
             .go();
         await (database.delete(database.localReturnRecords)..where(
+              (t) => t.shopId.equals(shopId) & t.id.equals(pending!.entityId),
+            ))
+            .go();
+      }
+      if (pending?.entityType == 'payment') {
+        await (database.delete(database.localPayments)..where(
+              (t) => t.shopId.equals(shopId) & t.id.equals(pending!.entityId),
+            ))
+            .go();
+      }
+      if (pending?.entityType == 'invoice') {
+        await (database.delete(database.localInvoices)..where(
               (t) => t.shopId.equals(shopId) & t.id.equals(pending!.entityId),
             ))
             .go();
@@ -615,6 +660,53 @@ class SyncRepository {
                 ),
               );
         }
+      } else if (type == 'payment') {
+        await database
+            .into(database.localPayments)
+            .insertOnConflictUpdate(
+              LocalPaymentsCompanion.insert(
+                id: id,
+                shopId: shopId,
+                bookingId: data['bookingId'] as String,
+                kind: data['kind'] as String,
+                amountRupees: (data['amountRupees'] as num).toInt(),
+                mode: data['mode'] as String,
+                paidAt: DateTime.parse(data['paidAt'] as String),
+                note: Value(data['note'] as String?),
+                createdAt: DateTime.parse(data['createdAt'] as String),
+                updatedAt: DateTime.parse(data['updatedAt'] as String),
+                deletedAt: Value(
+                  data['deletedAt'] == null
+                      ? null
+                      : DateTime.parse(data['deletedAt'] as String),
+                ),
+                serverVersion: Value(version),
+              ),
+            );
+      } else if (type == 'invoice') {
+        await database
+            .into(database.localInvoices)
+            .insertOnConflictUpdate(
+              LocalInvoicesCompanion.insert(
+                id: id,
+                shopId: shopId,
+                bookingId: data['bookingId'] as String,
+                invoiceNumber: data['invoiceNumber'] as String,
+                issuedAt: DateTime.parse(data['issuedAt'] as String),
+                snapshotJson: jsonEncode(data['snapshot']),
+                grandTotalRupees: (data['grandTotalRupees'] as num).toInt(),
+                paidRupees: (data['paidRupees'] as num).toInt(),
+                dueRupees: (data['dueRupees'] as num).toInt(),
+                createdAt: DateTime.parse(data['createdAt'] as String),
+                updatedAt: DateTime.parse(data['updatedAt'] as String),
+                deletedAt: Value(
+                  data['deletedAt'] == null
+                      ? null
+                      : DateTime.parse(data['deletedAt'] as String),
+                ),
+                serverVersion: Value(version),
+              ),
+            );
       }
     }
     await database

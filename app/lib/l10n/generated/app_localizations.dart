@@ -1651,6 +1651,312 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// No description provided for @financeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Money and dues'**
+  String get financeTitle;
+
+  /// No description provided for @financeDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill and payments'**
+  String get financeDetails;
+
+  /// No description provided for @financeItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get financeItems;
+
+  /// No description provided for @financeExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra charges (₹)'**
+  String get financeExtras;
+
+  /// No description provided for @financeDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount (₹)'**
+  String get financeDiscount;
+
+  /// No description provided for @financeGst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add GST'**
+  String get financeGst;
+
+  /// No description provided for @financeGstRate.
+  ///
+  /// In en, this message translates to:
+  /// **'GST rate (%)'**
+  String get financeGstRate;
+
+  /// No description provided for @financeLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss and damage'**
+  String get financeLoss;
+
+  /// No description provided for @financeTax.
+  ///
+  /// In en, this message translates to:
+  /// **'GST'**
+  String get financeTax;
+
+  /// No description provided for @financeTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Grand total'**
+  String get financeTotal;
+
+  /// No description provided for @financePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get financePaid;
+
+  /// No description provided for @financeDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get financeDue;
+
+  /// No description provided for @financeDueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance due date'**
+  String get financeDueDate;
+
+  /// No description provided for @financeSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save bill details'**
+  String get financeSave;
+
+  /// No description provided for @financeAddPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Record payment'**
+  String get financeAddPayment;
+
+  /// No description provided for @financeAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (₹)'**
+  String get financeAmount;
+
+  /// No description provided for @financeKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment type'**
+  String get financeKind;
+
+  /// No description provided for @financeMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment mode'**
+  String get financeMode;
+
+  /// No description provided for @financeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get financeNote;
+
+  /// No description provided for @financePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get financePending;
+
+  /// No description provided for @financePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially paid'**
+  String get financePartial;
+
+  /// No description provided for @financeOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get financeOverdue;
+
+  /// No description provided for @financePaidStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get financePaidStatus;
+
+  /// No description provided for @financeInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue invoice'**
+  String get financeInvoice;
+
+  /// No description provided for @financeInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Issued invoices'**
+  String get financeInvoices;
+
+  /// No description provided for @financePrintA4.
+  ///
+  /// In en, this message translates to:
+  /// **'Print A4'**
+  String get financePrintA4;
+
+  /// No description provided for @financePrintReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Print 80 mm receipt'**
+  String get financePrintReceipt;
+
+  /// No description provided for @financeShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share PDF / WhatsApp'**
+  String get financeShare;
+
+  /// No description provided for @financeRemind.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp reminder'**
+  String get financeRemind;
+
+  /// No description provided for @financeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device'**
+  String get financeSaved;
+
+  /// No description provided for @financeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete this action. Check the values and try again.'**
+  String get financeFailed;
+
+  /// No description provided for @financeNoPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a customer phone number to send a reminder.'**
+  String get financeNoPhone;
+
+  /// No description provided for @financeFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All balances'**
+  String get financeFilterAll;
+
+  /// No description provided for @financeFilterDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid only'**
+  String get financeFilterDue;
+
+  /// No description provided for @financeSnapshotHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Issued invoices keep the bill as it was at issue time. Issue a new invoice after later changes.'**
+  String get financeSnapshotHint;
+
+  /// No description provided for @financeAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance'**
+  String get financeAdvance;
+
+  /// No description provided for @financeDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit'**
+  String get financeDeposit;
+
+  /// No description provided for @financePartialPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Part payment'**
+  String get financePartialPayment;
+
+  /// No description provided for @financeFinalPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Final payment'**
+  String get financeFinalPayment;
+
+  /// No description provided for @financeCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get financeCash;
+
+  /// No description provided for @financeUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get financeUpi;
+
+  /// No description provided for @financeBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get financeBank;
+
+  /// No description provided for @financeInvoiceDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get financeInvoiceDocument;
+
+  /// No description provided for @financeIssued.
+  ///
+  /// In en, this message translates to:
+  /// **'Issued'**
+  String get financeIssued;
+
+  /// No description provided for @financeBillTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill to'**
+  String get financeBillTo;
+
+  /// No description provided for @financeEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get financeEvent;
+
+  /// No description provided for @financeExtraCharges.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra charges'**
+  String get financeExtraCharges;
+
+  /// No description provided for @financeDiscountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get financeDiscountLabel;
+
+  /// No description provided for @financeBalanceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance due'**
+  String get financeBalanceDue;
+
+  /// No description provided for @financePaymentsReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments received'**
+  String get financePaymentsReceived;
+
+  /// No description provided for @financeTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get financeTerms;
 }
 
 class _AppLocalizationsDelegate

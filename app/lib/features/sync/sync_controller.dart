@@ -9,6 +9,7 @@ import '../bookings/booking_repository.dart';
 import '../bookings/booking_item_repository.dart';
 import '../dispatch/dispatch_repository.dart';
 import '../returns/return_repository.dart';
+import '../finance/finance_repository.dart';
 import 'sync_repository.dart';
 
 class SyncStatus {
@@ -494,6 +495,57 @@ class SyncController extends Notifier<SyncStatus> {
           );
         } else {
           throw const FormatException('Return sync status');
+        }
+      }
+      final finance = ref.read(financeRepositoryProvider);
+      for (final type in ['booking_finance', 'payment', 'invoice']) {
+        for (var batch = 0; batch < 1000; batch++) {
+          final pending = await finance.pending(shopId, type);
+          if (pending.isEmpty) break;
+          if (batch == 999) {
+            throw const FormatException('Too many finance batches');
+          }
+          final row = pending.first;
+          final data = await finance.syncData(shopId, type, row.entityId);
+          if (data == null) {
+            await repository.markApplied(shopId, row.sequence);
+            continue;
+          }
+          attemptedSequence = row.sequence;
+          final results = await gateway.push(key, deviceId, [
+            {
+              'entityType': type,
+              'id': row.entityId,
+              'baseVersion': 0,
+              'operation': 'upsert',
+              'data': data,
+            },
+          ]);
+          attemptedSequence = null;
+          if (results.length != 1 || results.first['id'] != row.entityId) {
+            throw const FormatException('Finance sync response');
+          }
+          final result = results.first;
+          if (result['status'] == 'applied') {
+            await repository.markApplied(
+              shopId,
+              row.sequence,
+              financeBookingId: type == 'booking_finance' ? row.entityId : null,
+              paymentId: type == 'payment' ? row.entityId : null,
+              invoiceId: type == 'invoice' ? row.entityId : null,
+              version: result['version'] as int,
+            );
+          } else if (result['status'] == 'conflict') {
+            await repository.markConflict(
+              shopId,
+              row.sequence,
+              row.entityId,
+              result['version'] as int,
+              entityType: type,
+            );
+          } else {
+            throw const FormatException('Finance sync status');
+          }
         }
       }
       var cursor = await repository.cursor(shopId);

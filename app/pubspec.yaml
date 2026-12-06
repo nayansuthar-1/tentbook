@@ -45,9 +45,15 @@ dependencies:
   image_picker: ^1.2.4
   file_selector: ^1.1.0
   share_plus: ^13.3.1
+  pdf: ^3.11.3
+  printing: ^5.14.2
+  url_launcher: ^6.3.2
   intl: ^0.20.2
   flutter_localizations:
     sdk: flutter
+  flutter_local_notifications: 22.0.0
+  timezone: 0.11.2
+  image: 4.11.0
 
 dev_dependencies:
   flutter_test:
@@ -61,6 +67,11 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   drift_dev: ^2.35.3
   build_runner: ^2.15.1
+
+dependency_overrides:
+  # flutter_local_notifications 22 constrains archive below 4.1, while image 4.11
+  # needs archive's newer ZLibDecoder API. Revisit with the next SDK/plugin upgrade.
+  archive: 4.7.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

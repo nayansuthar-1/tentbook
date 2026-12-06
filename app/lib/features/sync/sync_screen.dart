@@ -14,6 +14,8 @@ import '../bookings/booking_repository.dart';
 import '../bookings/booking_item_repository.dart';
 import '../dispatch/dispatch_repository.dart';
 import '../returns/return_repository.dart';
+import '../finance/finance_repository.dart';
+import '../../core/database/app_database.dart';
 import 'backup_service.dart';
 import 'sync_controller.dart';
 import 'sync_repository.dart';
@@ -33,6 +35,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
   List<PendingBookingItem> _bookingItemConflicts = [];
   List<PendingDispatch> _dispatchConflicts = [];
   List<PendingReturn> _returnConflicts = [];
+  List<SyncOutboxData> _financeConflicts = [];
   bool _working = false;
 
   @override
@@ -62,6 +65,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     final returnConflicts = await ref
         .read(returnRepositoryProvider)
         .conflicts(shopId);
+    final financeConflicts = await ref
+        .read(financeRepositoryProvider)
+        .conflicts(shopId);
     if (mounted) {
       setState(() {
         _counts = counts;
@@ -71,6 +77,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
         _bookingItemConflicts = bookingItemConflicts;
         _dispatchConflicts = dispatchConflicts;
         _returnConflicts = returnConflicts;
+        _financeConflicts = financeConflicts;
       });
     }
   }
@@ -512,6 +519,34 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
                             child: Text(strings.useServerCopy),
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+              ],
+              if (_financeConflicts.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Text(
+                  strings.financeDetails,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                Text(strings.conflictExplanation),
+                for (final pending in _financeConflicts)
+                  Card(
+                    child: ListTile(
+                      title: Text(
+                        pending.entityType == 'invoice'
+                            ? strings.financeInvoice
+                            : pending.entityType == 'payment'
+                            ? strings.financeAddPayment
+                            : strings.financeDetails,
+                      ),
+                      subtitle: Text(pending.entityId),
+                      trailing: OutlinedButton(
+                        onPressed: disabled || !writable
+                            ? null
+                            : () =>
+                                  _resolve(pending.sequence, keepLocal: false),
+                        child: Text(strings.useServerCopy),
                       ),
                     ),
                   ),

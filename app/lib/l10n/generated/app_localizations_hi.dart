@@ -823,4 +823,159 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get cancel => 'रद्द करें';
+
+  @override
+  String get financeTitle => 'पैसे और बकाया';
+
+  @override
+  String get financeDetails => 'बिल और भुगतान';
+
+  @override
+  String get financeItems => 'सामान';
+
+  @override
+  String get financeExtras => 'अतिरिक्त शुल्क (₹)';
+
+  @override
+  String get financeDiscount => 'छूट (₹)';
+
+  @override
+  String get financeGst => 'जीएसटी जोड़ें';
+
+  @override
+  String get financeGstRate => 'जीएसटी दर (%)';
+
+  @override
+  String get financeLoss => 'नुकसान और खराब सामान';
+
+  @override
+  String get financeTax => 'जीएसटी';
+
+  @override
+  String get financeTotal => 'कुल रकम';
+
+  @override
+  String get financePaid => 'भुगतान हुआ';
+
+  @override
+  String get financeDue => 'बकाया';
+
+  @override
+  String get financeDueDate => 'बकाया तारीख';
+
+  @override
+  String get financeSave => 'बिल की जानकारी सहेजें';
+
+  @override
+  String get financeAddPayment => 'भुगतान दर्ज करें';
+
+  @override
+  String get financeAmount => 'रकम (₹)';
+
+  @override
+  String get financeKind => 'भुगतान का प्रकार';
+
+  @override
+  String get financeMode => 'भुगतान का तरीका';
+
+  @override
+  String get financeNote => 'टिप्पणी (ज़रूरी नहीं)';
+
+  @override
+  String get financePending => 'बाकी है';
+
+  @override
+  String get financePartial => 'कुछ भुगतान हुआ';
+
+  @override
+  String get financeOverdue => 'तारीख निकल गई';
+
+  @override
+  String get financePaidStatus => 'पूरा भुगतान हुआ';
+
+  @override
+  String get financeInvoice => 'बिल जारी करें';
+
+  @override
+  String get financeInvoices => 'जारी किए गए बिल';
+
+  @override
+  String get financePrintA4 => 'A4 पर प्रिंट करें';
+
+  @override
+  String get financePrintReceipt => '80 मिमी रसीद प्रिंट करें';
+
+  @override
+  String get financeShare => 'PDF / WhatsApp पर भेजें';
+
+  @override
+  String get financeRemind => 'WhatsApp पर याद दिलाएँ';
+
+  @override
+  String get financeSaved => 'इस डिवाइस पर सहेजा गया';
+
+  @override
+  String get financeFailed =>
+      'यह काम पूरा नहीं हुआ। जानकारी जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get financeNoPhone => 'याद दिलाने के लिए ग्राहक का फ़ोन नंबर जोड़ें।';
+
+  @override
+  String get financeFilterAll => 'सभी बकाया';
+
+  @override
+  String get financeFilterDue => 'सिर्फ़ बकाया';
+
+  @override
+  String get financeSnapshotHint =>
+      'जारी किए गए बिल में उस समय की रकम रहती है। बदलाव के बाद नया बिल जारी करें।';
+
+  @override
+  String get financeAdvance => 'एडवांस';
+
+  @override
+  String get financeDeposit => 'जमा';
+
+  @override
+  String get financePartialPayment => 'आंशिक भुगतान';
+
+  @override
+  String get financeFinalPayment => 'अंतिम भुगतान';
+
+  @override
+  String get financeCash => 'नकद';
+
+  @override
+  String get financeUpi => 'यूपीआई';
+
+  @override
+  String get financeBank => 'बैंक';
+
+  @override
+  String get financeInvoiceDocument => 'बिल';
+
+  @override
+  String get financeIssued => 'जारी किया';
+
+  @override
+  String get financeBillTo => 'ग्राहक';
+
+  @override
+  String get financeEvent => 'समारोह';
+
+  @override
+  String get financeExtraCharges => 'अतिरिक्त शुल्क';
+
+  @override
+  String get financeDiscountLabel => 'छूट';
+
+  @override
+  String get financeBalanceDue => 'बाकी रकम';
+
+  @override
+  String get financePaymentsReceived => 'मिले हुए भुगतान';
+
+  @override
+  String get financeTerms => 'शर्तें';
 }

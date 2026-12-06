@@ -151,6 +151,7 @@ class LocalReturnLines extends SyncedTable {
 }
 
 class LocalPayments extends SyncedTable {
+  IntColumn get serverVersion => integer().withDefault(const Constant(0))();
   TextColumn get bookingId => text()();
   TextColumn get kind => text()();
   IntColumn get amountRupees => integer()();
@@ -160,6 +161,7 @@ class LocalPayments extends SyncedTable {
 }
 
 class LocalInvoices extends SyncedTable {
+  IntColumn get serverVersion => integer().withDefault(const Constant(0))();
   TextColumn get bookingId => text()();
   TextColumn get invoiceNumber => text()();
   DateTimeColumn get issuedAt => dateTime()();
@@ -235,7 +237,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -265,6 +267,12 @@ class AppDatabase extends _$AppDatabase {
       if (from < 7) {
         await m.addColumn(localReturnRecords, localReturnRecords.serverVersion);
         await m.addColumn(localReturnRecords, localReturnRecords.staffName);
+      }
+      if (from < 8) {
+        await m.addColumn(localPayments, localPayments.serverVersion);
+      }
+      if (from < 9) {
+        await m.addColumn(localInvoices, localInvoices.serverVersion);
       }
     },
   );

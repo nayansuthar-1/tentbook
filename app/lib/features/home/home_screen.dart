@@ -13,6 +13,8 @@ import '../items/items_screen.dart';
 import '../bookings/bookings_screen.dart';
 import '../bookings/booking_repository.dart';
 import '../sync/sync_controller.dart';
+import '../finance/finance_screen.dart';
+import '../finance/due_notifications.dart';
 import 'more_panel.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -24,6 +26,23 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final shopId = ref.read(licenseControllerProvider).snapshot?.shopId;
+      if (shopId != null) {
+        unawaited(
+          ref
+              .read(dueNotificationsProvider)
+              .refresh(shopId, AppLocalizations.of(context))
+              .catchError((Object _) {}),
+        );
+      }
+    });
+  }
 
   static const _icons = [
     Icons.home_rounded,
@@ -79,6 +98,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       strings.more,
     ];
     final license = ref.watch(licenseControllerProvider);
+    ref.listen<SyncStatus>(syncControllerProvider, (previous, next) {
+      if (next.lastRunAt != null && next.lastRunAt != previous?.lastRunAt) {
+        final shopId = ref.read(licenseControllerProvider).snapshot?.shopId;
+        if (shopId != null && mounted) {
+          unawaited(
+            ref
+                .read(dueNotificationsProvider)
+                .refresh(shopId, AppLocalizations.of(context))
+                .catchError((Object _) {}),
+          );
+        }
+      }
+    });
     final access = license.accessAt(DateTime.now().toUtc());
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -148,12 +180,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                             1 => const BookingsScreen(),
                             2 => const ItemsScreen(),
-                            3 => _FeatureEmpty(
-                              title: strings.money,
-                              message: strings.noMoney,
-                              detail: strings.noMoneyHint,
-                              icon: Icons.currency_rupee_rounded,
-                            ),
+                            3 => const FinanceScreen(),
                             _ => const MorePanel(),
                           },
                         ),
@@ -182,28 +209,4 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       },
     );
   }
-}
-
-class _FeatureEmpty extends StatelessWidget {
-  const _FeatureEmpty({
-    required this.title,
-    required this.message,
-    required this.detail,
-    required this.icon,
-  });
-
-  final String title;
-  final String message;
-  final String detail;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(20),
-    children: [
-      Text(title, style: Theme.of(context).textTheme.headlineMedium),
-      const SizedBox(height: 18),
-      EmptyStateCard(title: message, message: detail, icon: icon),
-    ],
-  );
 }

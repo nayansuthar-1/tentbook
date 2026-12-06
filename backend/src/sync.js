@@ -1,4 +1,5 @@
 import express from 'express';
+import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { withShop } from './db.js';
 import { requireAppDevice } from './app_profile.js';
@@ -92,14 +93,67 @@ const returnInput = z.object({
   new Set(data.lines.map((line) => line.id)).size === data.lines.length &&
   (!data.lines.some((line) => line.chargeWaived || line.chargeOverrideRupees != null) ||
     data.notes != null));
+const bookingFinanceInput = z.object({
+  extraChargesRupees: z.number().int().safe().min(0).max(1000000000),
+  discountRupees: z.number().int().safe().min(0).max(1000000000),
+  gstEnabled: z.boolean(),
+  gstBasisPoints: z.number().int().min(0).max(10000),
+  dueDate: dateInput.nullable(),
+}).strict();
+const paymentInput = z.object({
+  bookingId: z.uuid(), kind: z.enum(['advance', 'deposit', 'partial', 'final']),
+  amountRupees: z.number().int().safe().min(1).max(1000000000),
+  mode: z.enum(['cash', 'upi', 'bank']),
+  paidAt: z.iso.datetime({ offset: true }),
+  note: z.string().trim().max(2000).nullable(),
+}).strict();
+function validInvoiceMath(d) {
+  const s = d.snapshot;
+  const nonnegative = (value) => Number.isSafeInteger(value) && value >= 0;
+  if (!Array.isArray(s.lines) || !Array.isArray(s.payments) ||
+      ![s.itemsRupees, s.extraChargesRupees, s.discountRupees,
+        s.lossRupees, s.taxRupees, s.gstBasisPoints].every(nonnegative) ||
+      typeof s.gstEnabled !== 'boolean' || s.gstBasisPoints > 10000) return false;
+  if (!s.lines.every((line) => line && typeof line === 'object' &&
+      nonnegative(line.amountRupees) &&
+      Number.isSafeInteger(line.quantity) && line.quantity > 0 &&
+      nonnegative(line.rateRupees) && Number.isSafeInteger(line.days) &&
+      line.days > 0 && line.amountRupees ===
+        line.quantity * line.rateRupees * line.days) ||
+      s.lines.reduce((sum, line) => sum + line.amountRupees, 0) !== s.itemsRupees) {
+    return false;
+  }
+  const taxable = Math.max(0, s.itemsRupees + s.extraChargesRupees +
+    s.lossRupees - s.discountRupees);
+  const tax = s.gstEnabled
+    ? Math.floor((taxable * s.gstBasisPoints + 5000) / 10000) : 0;
+  return tax === s.taxRupees && taxable + tax === d.grandTotalRupees &&
+    s.payments.every((payment) => payment && typeof payment === 'object' &&
+      Number.isSafeInteger(payment.amountRupees)) &&
+    s.payments.reduce((sum, payment) => sum + payment.amountRupees, 0) ===
+      d.paidRupees;
+}
+const invoiceInput = z.object({
+  bookingId: z.uuid(),
+  invoiceNumber: z.string().regex(/^TB-\d{4}-[A-F0-9]{12}$/),
+  issuedAt: z.iso.datetime({ offset: true }),
+  snapshot: z.record(z.string(), z.unknown()),
+  grandTotalRupees: z.number().int().safe().min(0).max(1000000000),
+  paidRupees: z.number().int().safe().min(0).max(1000000000),
+  dueRupees: z.number().int().safe().min(-1000000000).max(1000000000),
+}).strict().refine((d) => d.grandTotalRupees - d.paidRupees === d.dueRupees &&
+  JSON.stringify(d.snapshot).length <= 1500000 && validInvoiceMath(d));
 const changeInput = z.object({
-  entityType: z.enum(['customer', 'item', 'booking', 'booking_item', 'dispatch', 'return']),
+  entityType: z.enum(['customer', 'item', 'booking', 'booking_item', 'dispatch', 'return',
+    'booking_finance', 'payment', 'invoice']),
   id: z.uuid(),
   baseVersion: z.number().int().safe().min(0),
   operation: z.enum(['upsert', 'delete']),
-  data: z.union([customerInput, itemInput, bookingInput, bookingItemInput, dispatchInput, returnInput]).optional(),
+  data: z.union([customerInput, itemInput, bookingInput, bookingItemInput, dispatchInput,
+    returnInput, bookingFinanceInput, paymentInput, invoiceInput]).optional(),
 }).strict().refine((value) => value.operation !== 'upsert' || value.data != null)
-  .refine((value) => !['dispatch', 'return'].includes(value.entityType) || value.operation === 'upsert');
+  .refine((value) => !['dispatch', 'return', 'booking_finance', 'payment', 'invoice']
+    .includes(value.entityType) || value.operation === 'upsert');
 const pushInput = z.object({ changes: z.array(changeInput).min(1).max(50) }).strict();
 
 async function latest(client, shopId, type, id) {
@@ -126,6 +180,12 @@ function sameItem(row, input) {
     row?.image_path === data.imagePath && row?.is_active === data.isActive;
 }
 
+function dateKey(value) {
+  if (value == null) return null;
+  if (!(value instanceof Date)) return value;
+  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+}
+
 function sameBooking(row, input) {
   if (input.operation === 'delete') return row?.deleted_at != null;
   const d = input.data;
@@ -133,8 +193,8 @@ function sameBooking(row, input) {
     a != null && b != null && new Date(a).getTime() === Date.parse(b);
   return row?.deleted_at == null && row?.customer_id === d.customerId &&
     row?.venue === d.venue && row?.event_type === d.eventType &&
-    row?.event_start_date === d.eventStartDate &&
-    row?.event_end_date === d.eventEndDate &&
+    dateKey(row?.event_start_date) === d.eventStartDate &&
+    dateKey(row?.event_end_date) === d.eventEndDate &&
     sameInstant(row?.delivery_at, d.deliveryAt) &&
     sameInstant(row?.expected_return_at, d.expectedReturnAt) &&
     row?.status === d.status && row?.cancellation_reason === d.cancellationReason &&
@@ -209,19 +269,100 @@ export function syncRouter(pool, appLimit) {
           change.data = dispatchInput.parse(change.data);
         } else if (change.entityType === 'return') {
           change.data = returnInput.parse(change.data);
+        } else if (change.entityType === 'booking_finance') {
+          change.data = bookingFinanceInput.parse(change.data);
+        } else if (change.entityType === 'payment') {
+          change.data = paymentInput.parse(change.data);
+        } else if (change.entityType === 'invoice') {
+          change.data = invoiceInput.parse(change.data);
         }
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
           [`${req.shopId}:${change.entityType}:${change.id}`]);
         const table = change.entityType === 'item' ? 'items' :
           change.entityType === 'booking' ? 'bookings' :
+          change.entityType === 'booking_finance' ? 'bookings' :
           change.entityType === 'booking_item' ? 'booking_items' :
           change.entityType === 'dispatch' ? 'dispatch_records' :
-          change.entityType === 'return' ? 'return_records' : 'customers';
+          change.entityType === 'return' ? 'return_records' :
+          change.entityType === 'payment' ? 'payments' :
+          change.entityType === 'invoice' ? 'invoices' : 'customers';
         const current = await client.query(`SELECT * FROM ${table}
           WHERE shop_id = $1 AND id = $2 FOR UPDATE`, [req.shopId, change.id]);
         const row = current.rows[0] ?? null;
         const previous = await latest(client, req.shopId, change.entityType, change.id);
         const serverVersion = previous ? Number(previous.version) : 0;
+        if (change.entityType === 'booking_finance') {
+          const d = change.data;
+          if (!row || row.deleted_at || row.status === 'cancelled') {
+            output.push({ id: change.id, status: 'conflict', version: serverVersion });
+            continue;
+          }
+          if (Number(row.extra_charges_rupees) !== d.extraChargesRupees ||
+              Number(row.discount_rupees) !== d.discountRupees ||
+              row.gst_enabled !== d.gstEnabled ||
+              row.gst_basis_points !== d.gstBasisPoints ||
+              dateKey(row.due_date) !== d.dueDate) {
+            await client.query(`UPDATE bookings SET extra_charges_rupees=$3,
+              discount_rupees=$4, gst_enabled=$5, gst_basis_points=$6,
+              due_date=$7, updated_at=now() WHERE shop_id=$1 AND id=$2`,
+            [req.shopId, change.id, d.extraChargesRupees, d.discountRupees,
+              d.gstEnabled, d.gstBasisPoints, d.dueDate]);
+          }
+          const saved = await latest(client, req.shopId, 'booking', change.id);
+          output.push({ id: change.id, status: 'applied',
+            version: Number(saved?.version ?? 0) });
+          continue;
+        }
+        if (change.entityType === 'payment' || change.entityType === 'invoice') {
+          const d = change.data;
+          if (row) {
+            const identical = change.entityType === 'payment'
+              ? row.booking_id === d.bookingId && row.kind === d.kind &&
+                Number(row.amount_rupees) === d.amountRupees && row.mode === d.mode &&
+                row.note === d.note && new Date(row.paid_at).getTime() === Date.parse(d.paidAt)
+              : row.booking_id === d.bookingId && row.invoice_number === d.invoiceNumber &&
+                Number(row.grand_total_rupees) === d.grandTotalRupees &&
+                Number(row.paid_rupees) === d.paidRupees &&
+                Number(row.due_rupees) === d.dueRupees &&
+                new Date(row.issued_at).getTime() === Date.parse(d.issuedAt) &&
+                isDeepStrictEqual(row.snapshot, d.snapshot);
+            output.push({ id: change.id, status: identical ? 'applied' : 'conflict',
+              version: serverVersion });
+            continue;
+          }
+          const booking = await client.query(`SELECT id FROM bookings WHERE shop_id=$1
+            AND id=$2 AND deleted_at IS NULL AND status <> 'cancelled'`,
+          [req.shopId, d.bookingId]);
+          if (!booking.rowCount) {
+            output.push({ id: change.id, status: 'conflict', version: 0 });
+            continue;
+          }
+          if (change.entityType === 'payment') {
+            await client.query(`INSERT INTO payments
+              (id,shop_id,booking_id,kind,amount_rupees,mode,paid_at,note)
+              VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+            [change.id, req.shopId, d.bookingId, d.kind,
+              d.amountRupees, d.mode, d.paidAt, d.note]);
+          } else {
+            const used = await client.query(`SELECT id FROM invoices WHERE shop_id=$1
+              AND invoice_number=$2`, [req.shopId, d.invoiceNumber]);
+            if (used.rowCount) {
+              output.push({ id: change.id, status: 'conflict', version: 0 });
+              continue;
+            }
+            await client.query(`INSERT INTO invoices
+              (id,shop_id,booking_id,invoice_number,issued_at,snapshot,
+               grand_total_rupees,paid_rupees,due_rupees)
+              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+            [change.id, req.shopId, d.bookingId, d.invoiceNumber, d.issuedAt,
+              JSON.stringify(d.snapshot), d.grandTotalRupees,
+              d.paidRupees, d.dueRupees]);
+          }
+          const saved = await latest(client, req.shopId, change.entityType, change.id);
+          output.push({ id: change.id, status: 'applied',
+            version: Number(saved?.version ?? 0) });
+          continue;
+        }
         if (change.entityType === 'dispatch' && row) {
           const prior = previous?.payload;
           const d = change.data;

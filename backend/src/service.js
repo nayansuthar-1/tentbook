@@ -87,7 +87,7 @@ export function createServer({ pool = createPool(), config = configFromEnv() } =
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cors({ origin: (origin, callback) => callback(null, !origin || config.allowedOrigins.includes(origin)) }));
-  app.use(express.json({ limit: '768kb' }));
+  app.use(express.json({ limit: '2mb' }));
 
   const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false });
   const appLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 120,

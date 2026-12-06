@@ -826,4 +826,160 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String get financeTitle => 'Money and dues';
+
+  @override
+  String get financeDetails => 'Bill and payments';
+
+  @override
+  String get financeItems => 'Items';
+
+  @override
+  String get financeExtras => 'Extra charges (₹)';
+
+  @override
+  String get financeDiscount => 'Discount (₹)';
+
+  @override
+  String get financeGst => 'Add GST';
+
+  @override
+  String get financeGstRate => 'GST rate (%)';
+
+  @override
+  String get financeLoss => 'Loss and damage';
+
+  @override
+  String get financeTax => 'GST';
+
+  @override
+  String get financeTotal => 'Grand total';
+
+  @override
+  String get financePaid => 'Paid';
+
+  @override
+  String get financeDue => 'Due';
+
+  @override
+  String get financeDueDate => 'Balance due date';
+
+  @override
+  String get financeSave => 'Save bill details';
+
+  @override
+  String get financeAddPayment => 'Record payment';
+
+  @override
+  String get financeAmount => 'Amount (₹)';
+
+  @override
+  String get financeKind => 'Payment type';
+
+  @override
+  String get financeMode => 'Payment mode';
+
+  @override
+  String get financeNote => 'Note (optional)';
+
+  @override
+  String get financePending => 'Pending';
+
+  @override
+  String get financePartial => 'Partially paid';
+
+  @override
+  String get financeOverdue => 'Overdue';
+
+  @override
+  String get financePaidStatus => 'Paid';
+
+  @override
+  String get financeInvoice => 'Issue invoice';
+
+  @override
+  String get financeInvoices => 'Issued invoices';
+
+  @override
+  String get financePrintA4 => 'Print A4';
+
+  @override
+  String get financePrintReceipt => 'Print 80 mm receipt';
+
+  @override
+  String get financeShare => 'Share PDF / WhatsApp';
+
+  @override
+  String get financeRemind => 'WhatsApp reminder';
+
+  @override
+  String get financeSaved => 'Saved on this device';
+
+  @override
+  String get financeFailed =>
+      'Could not complete this action. Check the values and try again.';
+
+  @override
+  String get financeNoPhone =>
+      'Add a customer phone number to send a reminder.';
+
+  @override
+  String get financeFilterAll => 'All balances';
+
+  @override
+  String get financeFilterDue => 'Unpaid only';
+
+  @override
+  String get financeSnapshotHint =>
+      'Issued invoices keep the bill as it was at issue time. Issue a new invoice after later changes.';
+
+  @override
+  String get financeAdvance => 'Advance';
+
+  @override
+  String get financeDeposit => 'Deposit';
+
+  @override
+  String get financePartialPayment => 'Part payment';
+
+  @override
+  String get financeFinalPayment => 'Final payment';
+
+  @override
+  String get financeCash => 'Cash';
+
+  @override
+  String get financeUpi => 'UPI';
+
+  @override
+  String get financeBank => 'Bank';
+
+  @override
+  String get financeInvoiceDocument => 'Invoice';
+
+  @override
+  String get financeIssued => 'Issued';
+
+  @override
+  String get financeBillTo => 'Bill to';
+
+  @override
+  String get financeEvent => 'Event';
+
+  @override
+  String get financeExtraCharges => 'Extra charges';
+
+  @override
+  String get financeDiscountLabel => 'Discount';
+
+  @override
+  String get financeBalanceDue => 'Balance due';
+
+  @override
+  String get financePaymentsReceived => 'Payments received';
+
+  @override
+  String get financeTerms => 'Terms';
 }

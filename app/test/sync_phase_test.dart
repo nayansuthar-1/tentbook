@@ -222,6 +222,12 @@ void main() {
     await old.customStatement(
       'ALTER TABLE local_return_records DROP COLUMN staff_name',
     );
+    await old.customStatement(
+      'ALTER TABLE local_payments DROP COLUMN server_version',
+    );
+    await old.customStatement(
+      'ALTER TABLE local_invoices DROP COLUMN server_version',
+    );
     await old.customStatement('DROP TABLE sync_states');
     await old.customStatement('PRAGMA user_version = 1');
     await old.close();

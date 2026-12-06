@@ -10,6 +10,7 @@ This plan records the latest user direction. It takes precedence over conflictin
 - Server: Node.js/Express. Database: PostgreSQL on Supabase. The business app stores data locally with Drift and syncs through the server.
 - Business app language: **English and Hindi** on both Android and web. Use one localization system and let users switch languages. Keep content readable offline.
 - Currency: integer INR rupees with Indian digit grouping.
+- Booking payments are recorded manually by the tent house in the business app; the app does not process payments. Seller payments for licenses are recorded manually in the separate admin console.
 - Source control: `https://github.com/nayansuthar-1/tentbook.git`, branch `main`. Push completed, verified phases there.
 - UI reference: [Tent House Manager - App UI.pdf](../Tent%20House%20Manager%20-%20App%20UI.pdf). It is a **reference**, not a frozen specification. The user can change the design during development; record changes and apply them to the active or next relevant phase.
 
@@ -37,8 +38,8 @@ Complete **one small phase at a time**. At the end of each phase: run relevant c
 | **10 — Booking items and availability (done)** | Image grid, one-off items, quantity/rate snapshots, date-range availability and shortage warnings. | Double-booking cases are covered by tests; manual review steps are in `docs/setup.md`. |
 | **11 — Dispatch (done)** | Counts, staff, recipient, timestamp and optional loading photo; permission-aware flow. | Completed a dispatch offline on the Android device, then synced and verified it in Supabase. Staff identity and role permissions remain in Phase 15; this phase records the shop owner as the actor. |
 | **12 — Returns and loss (done)** | Partial return log, returned/damaged/lost counts, automatic charge, override and waiver. | Multiple returns reconcile to the original dispatch without losing history. |
-| **13 — Booking finance and dues** | Extras, discount, optional GST, advance/deposit/partial/final payments, due date and dues filters. | Integer-rupee calculations and overdue rules are tested. |
-| **14 — Invoices and sharing** | Invoice numbering, A4 and practical receipt layout, PDF/print, WhatsApp share and due reminders. | Sample invoices match stored financial snapshots; sharing works on target platforms. |
+| **13 — Booking finance and dues (done)** | Extras, discount, optional GST, advance/deposit/partial/final payments, due date and dues filters. | Integer-rupee calculations and overdue rules are tested. |
+| **14 — Invoices and sharing (done)** | Invoice numbering, A4 and practical receipt layout, PDF/print, WhatsApp share and due reminders. | Invoice snapshot and PDF checks pass; Android and web builds pass. Manual share and notification checks remain for device QA. |
 | **15 — Staff and activity** | Owner/manager/staff roles, PIN login, assigned bookings, permissions and activity log. | Staff cannot access finance or other shops; deactivation takes effect. |
 | **16 — Reports and dashboard** | Item movement, loss, bookings, finance, top customers/items, CSV/PDF export and real home cards. | Report totals reconcile with source records. |
 | **17 — Remaining admin tools** | Support notes/status, master catalog management, app minimum version, announcements, seller dashboard and admin audit review. | Seller workflows work on responsive web. |

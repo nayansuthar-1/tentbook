@@ -312,6 +312,74 @@ test('sync replays tenant changes, rejects stale writes, and keeps tombstones',
         .data.status, 'returned');
       assert.equal((await request('/v1/sync/pull?cursor=0', 'GET',
         undefined, authB)).body.changes.some((row) => row.id === firstReturn.id), false);
+      const finance = { entityType: 'booking_finance', id: dispatchBookingId,
+        baseVersion: 0, operation: 'upsert', data: {
+          extraChargesRupees: 100, discountRupees: 20,
+          gstEnabled: true, gstBasisPoints: 1800, dueDate: '2027-01-20',
+        } };
+      const financeSaved = await request('/v1/sync/push', 'POST',
+        { changes: [finance] }, authA);
+      assert.equal(financeSaved.body.results[0].status, 'applied');
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [finance] }, authA)).body.results[0].version,
+      financeSaved.body.results[0].version);
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...finance, data: { ...finance.data, discountRupees: -1 },
+      }] }, authA)).status, 400);
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [finance] }, authB)).body.results[0].status, 'conflict');
+      const payment = { entityType: 'payment', id: randomUUID(),
+        baseVersion: 0, operation: 'upsert', data: {
+          bookingId: dispatchBookingId, kind: 'advance', amountRupees: 200,
+          mode: 'upi', paidAt: '2027-01-09T12:00:00.000Z', note: null,
+        } };
+      const paymentSaved = await request('/v1/sync/push', 'POST',
+        { changes: [payment] }, authA);
+      assert.equal(paymentSaved.body.results[0].status, 'applied');
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [payment] }, authA)).body.results[0].version,
+      paymentSaved.body.results[0].version);
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...payment, id: randomUUID(), data: { ...payment.data,
+          bookingId: bookingId },
+      }] }, authA)).body.results[0].status, 'conflict');
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...payment, id: randomUUID(), data: { ...payment.data,
+          amountRupees: -1 },
+      }] }, authA)).status, 400);
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [payment] }, authB)).body.results[0].status, 'conflict');
+      const invoice = { entityType: 'invoice', id: randomUUID(),
+        baseVersion: 0, operation: 'upsert', data: {
+          bookingId: dispatchBookingId,
+          invoiceNumber: 'TB-2027-ABCDEF012345',
+          issuedAt: '2027-01-12T09:00:00.000Z',
+          snapshot: { shopName: 'Test Tent House',
+            lines: [{ name: 'Hire', quantity: 1, rateRupees: 774,
+              days: 1, amountRupees: 774 }],
+            itemsRupees: 774, extraChargesRupees: 0, discountRupees: 0,
+            lossRupees: 0, taxRupees: 0, gstEnabled: false,
+            gstBasisPoints: 0, payments: [{ amountRupees: 200 }] },
+          grandTotalRupees: 774, paidRupees: 200, dueRupees: 574,
+        } };
+      const issued = await request('/v1/sync/push', 'POST',
+        { changes: [invoice] }, authA);
+      assert.equal(issued.body.results[0].status, 'applied');
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [invoice] }, authA)).body.results[0].version,
+      issued.body.results[0].version);
+      assert.equal((await request('/v1/sync/push', 'POST', { changes: [{
+        ...invoice, id: randomUUID(), data: { ...invoice.data,
+          dueRupees: 575 },
+      }] }, authA)).status, 400);
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [invoice] }, authB)).body.results[0].status, 'conflict');
+      const financeRows = (await request('/v1/sync/pull?cursor=0', 'GET',
+        undefined, authA)).body.changes;
+      assert.equal(financeRows.filter((r) => r.id === dispatchBookingId).at(-1)
+        .data.extraChargesRupees, 100);
+      assert.equal(financeRows.find((r) => r.id === payment.id).data.amountRupees, 200);
+      assert.equal(financeRows.find((r) => r.id === invoice.id).data.dueRupees, 574);
       const license = (await request(`/v1/admin/shops/${shopA}/licenses`, 'GET', undefined, admin)).body.licenses[0];
       assert.equal((await request(`/v1/admin/shops/${shopA}/licenses/${license.id}/devices/${license.devices[0].id}/unbind`,
         'POST', undefined, admin)).status, 204);
