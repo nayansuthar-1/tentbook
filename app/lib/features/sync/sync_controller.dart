@@ -8,6 +8,7 @@ import '../items/catalog_repository.dart';
 import '../bookings/booking_repository.dart';
 import '../bookings/booking_item_repository.dart';
 import '../dispatch/dispatch_repository.dart';
+import '../returns/return_repository.dart';
 import 'sync_repository.dart';
 
 class SyncStatus {
@@ -269,7 +270,7 @@ class SyncController extends Notifier<SyncStatus> {
                 'expectedReturnAt': booking.expectedReturnAt
                     ?.toUtc()
                     .toIso8601String(),
-                'status': booking.status == 'dispatched'
+                'status': ['dispatched', 'returned'].contains(booking.status)
                     ? 'confirmed'
                     : booking.status,
                 'cancellationReason': booking.cancellationReason,
@@ -433,6 +434,66 @@ class SyncController extends Notifier<SyncStatus> {
           );
         } else {
           throw const FormatException('Dispatch sync status');
+        }
+      }
+      final returns = ref.read(returnRepositoryProvider);
+      for (var batch = 0; batch < 1000; batch++) {
+        final pending = await returns.pending(shopId);
+        if (pending.isEmpty) break;
+        if (batch == 999) {
+          throw const FormatException('Too many return batches');
+        }
+        final entry = pending.first;
+        final record = entry.record;
+        attemptedSequence = entry.row.sequence;
+        final results = await gateway.push(key, deviceId, [
+          {
+            'entityType': 'return',
+            'id': record.id,
+            'baseVersion': record.serverVersion,
+            'operation': 'upsert',
+            'data': {
+              'bookingId': record.bookingId,
+              'staffName': record.staffName,
+              'returnedAt': record.returnedAt.toUtc().toIso8601String(),
+              'notes': record.notes,
+              'lines': [
+                for (final line in entry.lines)
+                  {
+                    'id': line.id,
+                    'bookingItemId': line.bookingItemId,
+                    'returnedQuantity': line.returnedQuantity,
+                    'damagedQuantity': line.damagedQuantity,
+                    'lostQuantity': line.lostQuantity,
+                    'chargeOverrideRupees': line.chargeOverrideRupees,
+                    'chargeWaived': line.chargeWaived,
+                  },
+              ],
+            },
+          },
+        ]);
+        attemptedSequence = null;
+        if (results.length != 1 || results.first['id'] != record.id) {
+          throw const FormatException('Return sync response');
+        }
+        final result = results.first;
+        if (result['status'] == 'applied') {
+          await repository.markApplied(
+            shopId,
+            entry.row.sequence,
+            returnId: record.id,
+            version: result['version'] as int,
+          );
+        } else if (result['status'] == 'conflict') {
+          await repository.markConflict(
+            shopId,
+            entry.row.sequence,
+            record.id,
+            result['version'] as int,
+            entityType: 'return',
+          );
+        } else {
+          throw const FormatException('Return sync status');
         }
       }
       var cursor = await repository.cursor(shopId);

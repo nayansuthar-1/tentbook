@@ -746,5 +746,81 @@ class AppLocalizationsHi extends AppLocalizations {
       'यह रिकॉर्ड सिंक नहीं हुआ। बुकिंग जाँचें और सर्वर की प्रति सही हो तो स्थानीय रिकॉर्ड हटाएँ।';
 
   @override
+  String get returnLog => 'वापसी और नुकसान';
+
+  @override
+  String get returnRemainingHint =>
+      'हर वापसी अलग दर्ज करें। खराब सामान वापस आए सामान में शामिल है। खोया सामान वापस नहीं आया है।';
+
+  @override
+  String get returnAccounted => 'हिसाब हुआ';
+
+  @override
+  String get returnRemaining => 'अभी बाहर';
+
+  @override
+  String get returnReturned => 'वापस आया';
+
+  @override
+  String get returnDamaged => 'खराब';
+
+  @override
+  String get returnLost => 'खोया';
+
+  @override
+  String get returnCharge => 'नुकसान शुल्क';
+
+  @override
+  String get returnAutomatic => 'खराब या खोए सामान पर स्वतः शुल्क';
+
+  @override
+  String get returnOverride => 'शुल्क बदलें';
+
+  @override
+  String get returnWaive => 'शुल्क माफ करें';
+
+  @override
+  String get returnOverrideRupees => 'बदला हुआ शुल्क (रुपये)';
+
+  @override
+  String get returnNotes => 'वापसी की टिप्पणी';
+
+  @override
+  String get returnReasonHint => 'शुल्क बदलने या माफ करने का कारण लिखें।';
+
+  @override
+  String get returnReasonRequired => 'शुल्क बदलने या माफ करने का कारण लिखें।';
+
+  @override
+  String get returnInvalidCount =>
+      'संख्या जाँचें: खराब सामान वापस आए सामान से अधिक नहीं हो सकता और वापस आया तथा खोया सामान अभी बाहर सामान से अधिक नहीं हो सकता।';
+
+  @override
+  String get returnNeedItems => 'कम से कम एक वापस आया या खोया सामान दर्ज करें।';
+
+  @override
+  String get returnSave => 'आंशिक वापसी सहेजें';
+
+  @override
+  String get returnSaved => 'वापसी इस डिवाइस पर सहेजी गई।';
+
+  @override
+  String get returnFailed =>
+      'वापसी सहेजी नहीं गई। संख्या जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get returnReconciled => 'भेजे गए सभी सामान का हिसाब हो गया है।';
+
+  @override
+  String get returnHistory => 'वापसी का इतिहास';
+
+  @override
+  String get returnLossTotal => 'अब तक का नुकसान शुल्क';
+
+  @override
+  String get returnConflict =>
+      'यह वापसी सिंक नहीं हुई। संख्या जाँचें और स्थानीय वापसी हटाने के लिए सर्वर की प्रति चुनें।';
+
+  @override
   String get cancel => 'रद्द करें';
 }

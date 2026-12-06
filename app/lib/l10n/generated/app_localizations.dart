@@ -1502,6 +1502,150 @@ abstract class AppLocalizations {
   /// **'This dispatch could not sync. Review the booking and discard this local dispatch if the server copy is correct.'**
   String get dispatchConflict;
 
+  /// No description provided for @returnLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns and loss'**
+  String get returnLog;
+
+  /// No description provided for @returnRemainingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Record each pickup separately. Damaged items are included in returned items. Lost items are not returned.'**
+  String get returnRemainingHint;
+
+  /// No description provided for @returnAccounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounted for'**
+  String get returnAccounted;
+
+  /// No description provided for @returnRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Still out'**
+  String get returnRemaining;
+
+  /// No description provided for @returnReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get returnReturned;
+
+  /// No description provided for @returnDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get returnDamaged;
+
+  /// No description provided for @returnLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost'**
+  String get returnLost;
+
+  /// No description provided for @returnCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss charge'**
+  String get returnCharge;
+
+  /// No description provided for @returnAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic per damaged or lost item'**
+  String get returnAutomatic;
+
+  /// No description provided for @returnOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Override charge'**
+  String get returnOverride;
+
+  /// No description provided for @returnWaive.
+  ///
+  /// In en, this message translates to:
+  /// **'Waive charge'**
+  String get returnWaive;
+
+  /// No description provided for @returnOverrideRupees.
+  ///
+  /// In en, this message translates to:
+  /// **'Override amount in rupees'**
+  String get returnOverrideRupees;
+
+  /// No description provided for @returnNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Return notes'**
+  String get returnNotes;
+
+  /// No description provided for @returnReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A reason is required for an override or waiver.'**
+  String get returnReasonHint;
+
+  /// No description provided for @returnReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a reason for the override or waiver.'**
+  String get returnReasonRequired;
+
+  /// No description provided for @returnInvalidCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Check counts: damaged cannot exceed returned, and returned plus lost cannot exceed items still out.'**
+  String get returnInvalidCount;
+
+  /// No description provided for @returnNeedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one returned or lost item.'**
+  String get returnNeedItems;
+
+  /// No description provided for @returnSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save partial return'**
+  String get returnSave;
+
+  /// No description provided for @returnSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Return saved on this device.'**
+  String get returnSaved;
+
+  /// No description provided for @returnFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save return. Check the counts and try again.'**
+  String get returnFailed;
+
+  /// No description provided for @returnReconciled.
+  ///
+  /// In en, this message translates to:
+  /// **'All dispatched items are accounted for.'**
+  String get returnReconciled;
+
+  /// No description provided for @returnHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Return history'**
+  String get returnHistory;
+
+  /// No description provided for @returnLossTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss charges so far'**
+  String get returnLossTotal;
+
+  /// No description provided for @returnConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This return could not sync. Review the counts and choose the server copy to discard this local return.'**
+  String get returnConflict;
+
   /// No description provided for @cancel.
   ///
   /// In en, this message translates to:

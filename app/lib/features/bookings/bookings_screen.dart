@@ -12,6 +12,7 @@ import 'booking_item_repository.dart';
 import 'booking_items_screen.dart';
 import 'booking_repository.dart';
 import '../dispatch/dispatch_screen.dart';
+import '../returns/return_screen.dart';
 
 String _dateKey(DateTime value) =>
     '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
@@ -226,6 +227,13 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
       MaterialPageRoute(builder: (_) => DispatchScreen(booking: booking)),
     );
     if (changed == true && mounted) _sync();
+  }
+
+  Future<void> _openReturns(LocalBooking booking) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => ReturnScreen(booking: booking)),
+    );
+    if (mounted) _sync();
   }
 
   Future<void> _delete(LocalBooking booking) async {
@@ -652,6 +660,15 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                                         ? strings.dispatchDetails
                                         : strings.dispatchChecklist,
                                   ),
+                                ),
+                              if (booking.status == 'dispatched' ||
+                                  booking.status == 'returned')
+                                TextButton.icon(
+                                  onPressed: () => _openReturns(booking),
+                                  icon: const Icon(
+                                    Icons.assignment_return_outlined,
+                                  ),
+                                  label: Text(strings.returnLog),
                                 ),
                               if (writable &&
                                   [

@@ -43,13 +43,13 @@ The seller balance is the sum of charges minus receipts plus refunds. Refunds ca
 
 ## Offline sync and recovery
 
-`sync_streams` keeps a transactionally serialized version counter for each shop. Triggers append shop-profile, customer, item, booking and booking-item changes to `sync_changes`, including soft-delete tombstones. An atomic dispatch transaction appends one aggregate record with its counted lines after updating booking status. Tenant RLS limits reads of that stream. Drift schema version 6 stores a saved cursor and last-seen server versions for shop, customer, item, booking, booking-item and dispatch records. The `sync_outbox` stores unsent edits, attempts and conflicts. A same-shop logical JSON backup includes tenant rows, cursor and outbox but excludes the license key and device ID. New entity types join the change stream when their feature phases add sync handlers.
+`sync_streams` keeps a transactionally serialized version counter for each shop. Triggers append shop-profile, customer, item, booking and booking-item changes to `sync_changes`, including soft-delete tombstones. Atomic dispatch and return transactions append aggregate records with their counted lines. Tenant RLS limits reads of that stream. Drift schema version 7 stores a saved cursor and last-seen server versions for shop, customer, item, booking, booking-item, dispatch and return records. The `sync_outbox` stores unsent edits, attempts and conflicts. A same-shop logical JSON backup includes tenant rows, cursor and outbox but excludes the license key and device ID. Restore accepts schema versions 2–7.
 
 ## Calculations reserved for service layer
 
 - Availability: stock minus quantities of overlapping Confirmed and Dispatched bookings. Overlap uses inclusive event dates.
 - Item amount: quantity × integer rate × inclusive day count, or quantity × rate for per-event pricing.
-- Missing quantity: cumulative dispatched minus cumulative returned minus cumulative lost. Damaged quantity is part of returned quantity and tracked separately.
+- Missing quantity: cumulative dispatched minus cumulative returned minus cumulative lost. Damaged quantity is part of returned quantity and tracked separately. A booking becomes Returned when every dispatched item is accounted for; each partial return remains an immutable record.
 - Loss charge: (lost + damaged) × item's loss rate, adjusted by an explicit override or waiver.
 - Due: grand total minus signed payment sum. A refundable deposit counts as received until its refund is recorded.
 - Overdue: due greater than zero and current date after due date.

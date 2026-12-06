@@ -13,6 +13,7 @@ import '../items/catalog_repository.dart';
 import '../bookings/booking_repository.dart';
 import '../bookings/booking_item_repository.dart';
 import '../dispatch/dispatch_repository.dart';
+import '../returns/return_repository.dart';
 import 'backup_service.dart';
 import 'sync_controller.dart';
 import 'sync_repository.dart';
@@ -31,6 +32,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
   List<PendingBooking> _bookingConflicts = [];
   List<PendingBookingItem> _bookingItemConflicts = [];
   List<PendingDispatch> _dispatchConflicts = [];
+  List<PendingReturn> _returnConflicts = [];
   bool _working = false;
 
   @override
@@ -57,6 +59,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     final dispatchConflicts = await ref
         .read(dispatchRepositoryProvider)
         .conflicts(shopId);
+    final returnConflicts = await ref
+        .read(returnRepositoryProvider)
+        .conflicts(shopId);
     if (mounted) {
       setState(() {
         _counts = counts;
@@ -65,6 +70,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
         _bookingConflicts = bookingConflicts;
         _bookingItemConflicts = bookingItemConflicts;
         _dispatchConflicts = dispatchConflicts;
+        _returnConflicts = returnConflicts;
       });
     }
   }
@@ -459,6 +465,38 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
                           Text(
                             '${strings.dispatchRecipient}: '
                             '${pending.record.customerRepresentative ?? ''}',
+                          ),
+                          Text(
+                            '${strings.bookingItems}: ${pending.lines.length}',
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton(
+                            onPressed: disabled || !writable
+                                ? null
+                                : () => _resolve(
+                                    pending.row.sequence,
+                                    keepLocal: false,
+                                  ),
+                            child: Text(strings.useServerCopy),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+              if (_returnConflicts.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Text(strings.returnConflict),
+                for (final pending in _returnConflicts)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${pending.record.staffName} · '
+                            '${pending.record.returnedAt.toLocal()}',
                           ),
                           Text(
                             '${strings.bookingItems}: ${pending.lines.length}',

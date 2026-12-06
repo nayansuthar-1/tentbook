@@ -131,8 +131,10 @@ class LocalDispatchLines extends SyncedTable {
 }
 
 class LocalReturnRecords extends SyncedTable {
+  IntColumn get serverVersion => integer().withDefault(const Constant(0))();
   TextColumn get bookingId => text()();
   TextColumn get staffId => text()();
+  TextColumn get staffName => text().withDefault(const Constant(''))();
   DateTimeColumn get returnedAt => dateTime()();
   TextColumn get notes => text().nullable()();
 }
@@ -233,7 +235,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -259,6 +261,10 @@ class AppDatabase extends _$AppDatabase {
           localDispatchRecords.serverVersion,
         );
         await m.addColumn(localDispatchRecords, localDispatchRecords.staffName);
+      }
+      if (from < 7) {
+        await m.addColumn(localReturnRecords, localReturnRecords.serverVersion);
+        await m.addColumn(localReturnRecords, localReturnRecords.staffName);
       }
     },
   );

@@ -748,5 +748,82 @@ class AppLocalizationsEn extends AppLocalizations {
       'This dispatch could not sync. Review the booking and discard this local dispatch if the server copy is correct.';
 
   @override
+  String get returnLog => 'Returns and loss';
+
+  @override
+  String get returnRemainingHint =>
+      'Record each pickup separately. Damaged items are included in returned items. Lost items are not returned.';
+
+  @override
+  String get returnAccounted => 'Accounted for';
+
+  @override
+  String get returnRemaining => 'Still out';
+
+  @override
+  String get returnReturned => 'Returned';
+
+  @override
+  String get returnDamaged => 'Damaged';
+
+  @override
+  String get returnLost => 'Lost';
+
+  @override
+  String get returnCharge => 'Loss charge';
+
+  @override
+  String get returnAutomatic => 'Automatic per damaged or lost item';
+
+  @override
+  String get returnOverride => 'Override charge';
+
+  @override
+  String get returnWaive => 'Waive charge';
+
+  @override
+  String get returnOverrideRupees => 'Override amount in rupees';
+
+  @override
+  String get returnNotes => 'Return notes';
+
+  @override
+  String get returnReasonHint =>
+      'A reason is required for an override or waiver.';
+
+  @override
+  String get returnReasonRequired => 'Add a reason for the override or waiver.';
+
+  @override
+  String get returnInvalidCount =>
+      'Check counts: damaged cannot exceed returned, and returned plus lost cannot exceed items still out.';
+
+  @override
+  String get returnNeedItems => 'Enter at least one returned or lost item.';
+
+  @override
+  String get returnSave => 'Save partial return';
+
+  @override
+  String get returnSaved => 'Return saved on this device.';
+
+  @override
+  String get returnFailed =>
+      'Could not save return. Check the counts and try again.';
+
+  @override
+  String get returnReconciled => 'All dispatched items are accounted for.';
+
+  @override
+  String get returnHistory => 'Return history';
+
+  @override
+  String get returnLossTotal => 'Loss charges so far';
+
+  @override
+  String get returnConflict =>
+      'This return could not sync. Review the counts and choose the server copy to discard this local return.';
+
+  @override
   String get cancel => 'Cancel';
 }

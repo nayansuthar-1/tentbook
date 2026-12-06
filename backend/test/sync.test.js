@@ -273,6 +273,45 @@ test('sync replays tenant changes, rejects stale writes, and keeps tombstones',
         'dispatched');
       assert.equal((await request('/v1/sync/pull?cursor=0', 'GET',
         undefined, authB)).body.changes.some((row) => row.id === dispatchId), false);
+      const firstReturn = { entityType: 'return', id: randomUUID(),
+        baseVersion: 0, operation: 'upsert', data: {
+          bookingId: dispatchBookingId, staffName: 'Owner',
+          returnedAt: '2027-01-10T10:00:00.000Z', notes: 'Damaged edge',
+          lines: [{ id: randomUUID(), bookingItemId: dispatchLineId,
+            returnedQuantity: 2, damagedQuantity: 1, lostQuantity: 0,
+            chargeOverrideRupees: 20, chargeWaived: false }],
+        } };
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [firstReturn] }, authB)).body.results[0].status, 'conflict');
+      const returnedOnce = await request('/v1/sync/push', 'POST',
+        { changes: [firstReturn] }, authA);
+      assert.equal(returnedOnce.body.results[0].status, 'applied');
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [firstReturn] }, authA)).body.results[0].version,
+      returnedOnce.body.results[0].version);
+      const overReturn = { ...firstReturn, id: randomUUID(),
+        data: { ...firstReturn.data, lines: [{ ...firstReturn.data.lines[0],
+          id: randomUUID(), returnedQuantity: 3, damagedQuantity: 0,
+          chargeOverrideRupees: null }] } };
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [overReturn] }, authA)).body.results[0].status, 'conflict');
+      const secondReturn = { ...firstReturn, id: randomUUID(),
+        data: { ...firstReturn.data, returnedAt: '2027-01-11T10:00:00.000Z',
+          notes: 'Waived for customer', lines: [{ ...firstReturn.data.lines[0],
+            id: randomUUID(), returnedQuantity: 1, damagedQuantity: 0,
+            lostQuantity: 1, chargeOverrideRupees: null, chargeWaived: true }] } };
+      assert.equal((await request('/v1/sync/push', 'POST',
+        { changes: [secondReturn] }, authA)).body.results[0].status, 'applied');
+      const returnRows = (await request('/v1/sync/pull?cursor=0', 'GET',
+        undefined, authA)).body.changes;
+      assert.equal(returnRows.filter((row) => row.entityType === 'return' &&
+        row.data.bookingId === dispatchBookingId).length, 2);
+      assert.equal(returnRows.find((row) => row.id === firstReturn.id).data
+        .lines[0].chargeOverrideRupees, 20);
+      assert.equal(returnRows.filter((row) => row.id === dispatchBookingId).at(-1)
+        .data.status, 'returned');
+      assert.equal((await request('/v1/sync/pull?cursor=0', 'GET',
+        undefined, authB)).body.changes.some((row) => row.id === firstReturn.id), false);
       const license = (await request(`/v1/admin/shops/${shopA}/licenses`, 'GET', undefined, admin)).body.licenses[0];
       assert.equal((await request(`/v1/admin/shops/${shopA}/licenses/${license.id}/devices/${license.devices[0].id}/unbind`,
         'POST', undefined, admin)).status, 204);

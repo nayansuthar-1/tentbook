@@ -180,6 +180,7 @@ class SyncRepository {
     String? bookingId,
     String? bookingItemId,
     String? dispatchId,
+    String? returnId,
     int? version,
   }) => database.transaction(() async {
     await (database.delete(database.syncOutbox)
@@ -251,6 +252,11 @@ class SyncRepository {
             ..where((t) => t.shopId.equals(shopId) & t.id.equals(dispatchId)))
           .write(LocalDispatchRecordsCompanion(serverVersion: Value(version)));
     }
+    if (returnId != null && version != null) {
+      await (database.update(database.localReturnRecords)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(returnId)))
+          .write(LocalReturnRecordsCompanion(serverVersion: Value(version)));
+    }
   });
 
   Future<void> markConflict(
@@ -276,6 +282,10 @@ class SyncRepository {
       await (database.update(database.localDispatchRecords)
             ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
           .write(LocalDispatchRecordsCompanion(serverVersion: Value(version)));
+    } else if (entityType == 'return') {
+      await (database.update(database.localReturnRecords)
+            ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
+          .write(LocalReturnRecordsCompanion(serverVersion: Value(version)));
     } else {
       await (database.update(database.localCustomers)
             ..where((t) => t.shopId.equals(shopId) & t.id.equals(id)))
@@ -340,6 +350,18 @@ class SyncRepository {
             ))
             .go();
         await (database.delete(database.localDispatchRecords)..where(
+              (t) => t.shopId.equals(shopId) & t.id.equals(pending!.entityId),
+            ))
+            .go();
+      }
+      if (pending?.entityType == 'return') {
+        await (database.delete(database.localReturnLines)..where(
+              (t) =>
+                  t.shopId.equals(shopId) &
+                  t.returnRecordId.equals(pending!.entityId),
+            ))
+            .go();
+        await (database.delete(database.localReturnRecords)..where(
               (t) => t.shopId.equals(shopId) & t.id.equals(pending!.entityId),
             ))
             .go();
@@ -533,6 +555,56 @@ class SyncRepository {
                   dispatchRecordId: id,
                   bookingItemId: line['bookingItemId'] as String,
                   quantity: line['quantity'] as int,
+                  createdAt: DateTime.parse(line['createdAt'] as String),
+                  updatedAt: DateTime.parse(line['updatedAt'] as String),
+                  deletedAt: Value(
+                    line['deletedAt'] == null
+                        ? null
+                        : DateTime.parse(line['deletedAt'] as String),
+                  ),
+                ),
+              );
+        }
+      } else if (type == 'return') {
+        await database
+            .into(database.localReturnRecords)
+            .insertOnConflictUpdate(
+              LocalReturnRecordsCompanion.insert(
+                id: id,
+                shopId: shopId,
+                bookingId: data['bookingId'] as String,
+                staffId: data['staffId'] as String? ?? '',
+                staffName: Value(data['staffName'] as String),
+                returnedAt: DateTime.parse(data['returnedAt'] as String),
+                notes: Value(data['notes'] as String?),
+                createdAt: DateTime.parse(data['createdAt'] as String),
+                updatedAt: DateTime.parse(data['updatedAt'] as String),
+                deletedAt: Value(
+                  data['deletedAt'] == null
+                      ? null
+                      : DateTime.parse(data['deletedAt'] as String),
+                ),
+                serverVersion: Value(version),
+              ),
+            );
+        for (final raw in data['lines'] as List) {
+          final line = raw as Map<String, dynamic>;
+          await database
+              .into(database.localReturnLines)
+              .insertOnConflictUpdate(
+                LocalReturnLinesCompanion.insert(
+                  id: line['id'] as String,
+                  shopId: shopId,
+                  bookingId: data['bookingId'] as String,
+                  returnRecordId: id,
+                  bookingItemId: line['bookingItemId'] as String,
+                  returnedQuantity: line['returnedQuantity'] as int,
+                  damagedQuantity: line['damagedQuantity'] as int,
+                  lostQuantity: line['lostQuantity'] as int,
+                  chargeOverrideRupees: Value(
+                    (line['chargeOverrideRupees'] as num?)?.toInt(),
+                  ),
+                  chargeWaived: Value(line['chargeWaived'] as bool),
                   createdAt: DateTime.parse(line['createdAt'] as String),
                   updatedAt: DateTime.parse(line['updatedAt'] as String),
                   deletedAt: Value(
