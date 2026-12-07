@@ -233,6 +233,201 @@ class SellerLedger {
   }
 }
 
+class SellerDashboard {
+  const SellerDashboard({
+    required this.shops,
+    required this.totalLicenses,
+    required this.activeLicenses,
+    required this.expiredLicenses,
+    required this.activatedDevices,
+    required this.recentlyActiveDevices,
+    required this.openTickets,
+    required this.balanceRupees,
+    required this.districts,
+    required this.recentShops,
+  });
+  final int shops;
+  final int totalLicenses;
+  final int activeLicenses;
+  final int expiredLicenses;
+  final int activatedDevices;
+  final int recentlyActiveDevices;
+  final int openTickets;
+  final String balanceRupees;
+  final List<Map<String, dynamic>> districts;
+  final List<Map<String, dynamic>> recentShops;
+
+  factory SellerDashboard.fromJson(Map<String, dynamic> json) =>
+      SellerDashboard(
+        shops: json['shops'] as int,
+        totalLicenses: json['totalLicenses'] as int,
+        activeLicenses: json['activeLicenses'] as int,
+        expiredLicenses: json['expiredLicenses'] as int,
+        activatedDevices: json['activatedDevices'] as int,
+        recentlyActiveDevices: json['recentlyActiveDevices'] as int,
+        openTickets: json['openTickets'] as int,
+        balanceRupees: json['balanceRupees'] as String,
+        districts: (json['districts'] as List<dynamic>)
+            .cast<Map<String, dynamic>>(),
+        recentShops: (json['recentShops'] as List<dynamic>)
+            .cast<Map<String, dynamic>>(),
+      );
+}
+
+class MasterCatalogItem {
+  const MasterCatalogItem({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.unit,
+    required this.defaultRateRupees,
+    required this.defaultPricingMode,
+    this.imagePath,
+    required this.sortOrder,
+    this.deletedAt,
+  });
+  final String id;
+  final String name;
+  final String category;
+  final String unit;
+  final int defaultRateRupees;
+  final String defaultPricingMode;
+  final String? imagePath;
+  final int sortOrder;
+  final DateTime? deletedAt;
+  bool get archived => deletedAt != null;
+
+  factory MasterCatalogItem.fromJson(Map<String, dynamic> json) =>
+      MasterCatalogItem(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        category: json['category'] as String,
+        unit: json['unit'] as String,
+        defaultRateRupees: json['defaultRateRupees'] as int,
+        defaultPricingMode: json['defaultPricingMode'] as String,
+        imagePath: json['imagePath'] as String?,
+        sortOrder: json['sortOrder'] as int,
+        deletedAt: json['deletedAt'] == null
+            ? null
+            : DateTime.parse(json['deletedAt'] as String),
+      );
+}
+
+class AppVersionRule {
+  const AppVersionRule({
+    required this.platform,
+    required this.minimumVersion,
+    required this.forceUpdateMessage,
+  });
+  final String platform;
+  final String minimumVersion;
+  final String forceUpdateMessage;
+
+  factory AppVersionRule.fromJson(Map<String, dynamic> json) => AppVersionRule(
+    platform: json['platform'] as String,
+    minimumVersion: json['minimumVersion'] as String,
+    forceUpdateMessage: json['forceUpdateMessage'] as String,
+  );
+}
+
+class SellerAnnouncement {
+  const SellerAnnouncement({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.startsAt,
+    this.endsAt,
+    required this.shopIds,
+    this.deletedAt,
+  });
+  final String id;
+  final String title;
+  final String body;
+  final DateTime startsAt;
+  final DateTime? endsAt;
+  final List<String> shopIds;
+  final DateTime? deletedAt;
+
+  factory SellerAnnouncement.fromJson(Map<String, dynamic> json) =>
+      SellerAnnouncement(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        body: json['body'] as String,
+        startsAt: DateTime.parse(json['startsAt'] as String),
+        endsAt: json['endsAt'] == null
+            ? null
+            : DateTime.parse(json['endsAt'] as String),
+        shopIds: (json['shopIds'] as List<dynamic>).cast<String>(),
+        deletedAt: json['deletedAt'] == null
+            ? null
+            : DateTime.parse(json['deletedAt'] as String),
+      );
+}
+
+class SupportTicket {
+  const SupportTicket({
+    required this.shopId,
+    required this.shopName,
+    required this.note,
+    required this.status,
+    required this.authorEmail,
+    required this.createdAt,
+    this.lastSyncAt,
+    this.lastAppVersion,
+    required this.bookingsCount,
+  });
+  final String shopId;
+  final String shopName;
+  final String note;
+  final String status;
+  final String authorEmail;
+  final DateTime createdAt;
+  final DateTime? lastSyncAt;
+  final String? lastAppVersion;
+  final int bookingsCount;
+
+  factory SupportTicket.fromJson(Map<String, dynamic> json) => SupportTicket(
+    shopId: json['shopId'] as String,
+    shopName: json['shopName'] as String,
+    note: json['note'] as String,
+    status: json['status'] as String,
+    authorEmail: json['authorEmail'] as String,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    lastSyncAt: json['lastSyncAt'] == null
+        ? null
+        : DateTime.parse(json['lastSyncAt'] as String),
+    lastAppVersion: json['lastAppVersion'] as String?,
+    bookingsCount: json['bookingsCount'] as int,
+  );
+}
+
+class AdminAuditEntry {
+  const AdminAuditEntry({
+    required this.id,
+    required this.action,
+    required this.targetType,
+    required this.adminEmail,
+    required this.occurredAt,
+    this.shopName,
+  });
+  final String id;
+  final String action;
+  final String targetType;
+  final String adminEmail;
+  final String? shopName;
+  final DateTime occurredAt;
+
+  factory AdminAuditEntry.fromJson(Map<String, dynamic> json) =>
+      AdminAuditEntry(
+        id: json['id'] as String,
+        action: json['action'] as String,
+        targetType: json['targetType'] as String,
+        adminEmail: json['adminEmail'] as String,
+        shopName: json['shopName'] as String?,
+        occurredAt: DateTime.parse(json['occurredAt'] as String),
+      );
+}
+
 abstract class AdminRepository {
   Future<AdminUser> login(String email, String password);
   Future<void> logout();
@@ -260,6 +455,32 @@ abstract class AdminRepository {
   Future<void> unbindDevice(String shopId, String licenseId, String deviceId);
   Future<SellerLedger> listPayments(String shopId, {int page = 1});
   Future<void> recordPayment(String shopId, Map<String, dynamic> fields);
+  Future<SellerDashboard> dashboard() => throw UnimplementedError();
+  Future<List<SupportTicket>> listTickets({String? status}) =>
+      throw UnimplementedError();
+  Future<List<MasterCatalogItem>> listCatalog() => throw UnimplementedError();
+  Future<MasterCatalogItem> createCatalogItem(Map<String, dynamic> fields) =>
+      throw UnimplementedError();
+  Future<MasterCatalogItem> updateCatalogItem(
+    String id,
+    Map<String, dynamic> fields,
+  ) => throw UnimplementedError();
+  Future<void> setCatalogArchived(String id, {required bool archived}) =>
+      throw UnimplementedError();
+  Future<List<AppVersionRule>> listVersions() => throw UnimplementedError();
+  Future<AppVersionRule> saveVersion(
+    String platform,
+    Map<String, dynamic> fields,
+  ) => throw UnimplementedError();
+  Future<List<SellerAnnouncement>> listAnnouncements() =>
+      throw UnimplementedError();
+  Future<SellerAnnouncement> saveAnnouncement(
+    String? id,
+    Map<String, dynamic> fields,
+  ) => throw UnimplementedError();
+  Future<void> archiveAnnouncement(String id) => throw UnimplementedError();
+  Future<List<AdminAuditEntry>> listAudit({int page = 1}) =>
+      throw UnimplementedError();
 }
 
 class AdminApiException implements Exception {
@@ -544,5 +765,131 @@ class HttpAdminRepository implements AdminRepository {
   @override
   Future<void> recordPayment(String shopId, Map<String, dynamic> fields) async {
     await _request('POST', '/v1/admin/shops/$shopId/payments', data: fields);
+  }
+
+  @override
+  Future<SellerDashboard> dashboard() async {
+    final response = await _request('GET', '/v1/admin/dashboard');
+    return SellerDashboard.fromJson(response.data!);
+  }
+
+  @override
+  Future<List<SupportTicket>> listTickets({String? status}) async {
+    final response = await _request(
+      'GET',
+      '/v1/admin/support/tickets',
+      queryParameters: status == null ? null : {'status': status},
+    );
+    return (response.data!['tickets'] as List<dynamic>)
+        .map((value) => SupportTicket.fromJson(value as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<List<MasterCatalogItem>> listCatalog() async {
+    final response = await _request('GET', '/v1/admin/catalog');
+    return (response.data!['items'] as List<dynamic>)
+        .map(
+          (value) => MasterCatalogItem.fromJson(value as Map<String, dynamic>),
+        )
+        .toList();
+  }
+
+  @override
+  Future<MasterCatalogItem> createCatalogItem(
+    Map<String, dynamic> fields,
+  ) async {
+    final response = await _request('POST', '/v1/admin/catalog', data: fields);
+    return MasterCatalogItem.fromJson(
+      response.data!['item'] as Map<String, dynamic>,
+    );
+  }
+
+  @override
+  Future<MasterCatalogItem> updateCatalogItem(
+    String id,
+    Map<String, dynamic> fields,
+  ) async {
+    final response = await _request(
+      'PATCH',
+      '/v1/admin/catalog/$id',
+      data: fields,
+    );
+    return MasterCatalogItem.fromJson(
+      response.data!['item'] as Map<String, dynamic>,
+    );
+  }
+
+  @override
+  Future<void> setCatalogArchived(String id, {required bool archived}) async {
+    await _request(
+      'POST',
+      '/v1/admin/catalog/$id/${archived ? 'archive' : 'restore'}',
+    );
+  }
+
+  @override
+  Future<List<AppVersionRule>> listVersions() async {
+    final response = await _request('GET', '/v1/admin/versions');
+    return (response.data!['versions'] as List<dynamic>)
+        .map((value) => AppVersionRule.fromJson(value as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<AppVersionRule> saveVersion(
+    String platform,
+    Map<String, dynamic> fields,
+  ) async {
+    final response = await _request(
+      'PUT',
+      '/v1/admin/versions/$platform',
+      data: fields,
+    );
+    return AppVersionRule.fromJson(
+      response.data!['version'] as Map<String, dynamic>,
+    );
+  }
+
+  @override
+  Future<List<SellerAnnouncement>> listAnnouncements() async {
+    final response = await _request('GET', '/v1/admin/announcements');
+    return (response.data!['announcements'] as List<dynamic>)
+        .map(
+          (value) => SellerAnnouncement.fromJson(value as Map<String, dynamic>),
+        )
+        .toList();
+  }
+
+  @override
+  Future<SellerAnnouncement> saveAnnouncement(
+    String? id,
+    Map<String, dynamic> fields,
+  ) async {
+    final response = await _request(
+      id == null ? 'POST' : 'PATCH',
+      id == null ? '/v1/admin/announcements' : '/v1/admin/announcements/$id',
+      data: fields,
+    );
+    return SellerAnnouncement.fromJson(
+      response.data!['announcement'] as Map<String, dynamic>,
+    );
+  }
+
+  @override
+  Future<void> archiveAnnouncement(String id) async {
+    await _request('POST', '/v1/admin/announcements/$id/archive');
+  }
+
+  @override
+  Future<List<AdminAuditEntry>> listAudit({int page = 1}) async {
+    final response = await _request(
+      'GET',
+      '/v1/admin/audit',
+      queryParameters: {'page': page},
+    );
+    return (response.data!['entries'] as List<dynamic>)
+        .map((value) => AdminAuditEntry.fromJson(value as Map<String, dynamic>))
+        .toList();
   }
 }

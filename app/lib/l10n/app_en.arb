@@ -49,6 +49,8 @@
   "noActivityToday": "Nothing scheduled today",
   "noActivityHint": "Returns will appear here when they are recorded.",
   "activationFailed": "Could not activate. Check the details and try again.",
+  "updateRequired": "A newer TentBook version is required. Update the app to continue.",
+  "announcements": "Announcements",
   "networkUnavailable": "Could not reach the server. Check your internet connection.",
   "invalidKey": "This license key was not found. Check it with your seller.",
   "phoneMismatch": "This phone number does not match the seller's record.",

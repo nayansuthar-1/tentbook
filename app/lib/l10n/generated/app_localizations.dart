@@ -392,6 +392,18 @@ abstract class AppLocalizations {
   /// **'Could not activate. Check the details and try again.'**
   String get activationFailed;
 
+  /// No description provided for @updateRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer TentBook version is required. Update the app to continue.'**
+  String get updateRequired;
+
+  /// No description provided for @announcements.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements'**
+  String get announcements;
+
   /// No description provided for @networkUnavailable.
   ///
   /// In en, this message translates to:

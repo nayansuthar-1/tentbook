@@ -1,8 +1,7 @@
-import 'dart:convert';
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -40,6 +39,7 @@ class ItemsScreen extends ConsumerStatefulWidget {
 class _ItemsScreenState extends ConsumerState<ItemsScreen> {
   Future<void>? _seed;
   Stream<List<LocalItem>>? _itemsStream;
+  StreamSubscription<List<LocalMasterItem>>? _mastersSubscription;
   String? _seedShop;
   String _query = '';
   String? _category;
@@ -62,18 +62,12 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
             ),
       );
     }
-    final values =
-        jsonDecode(await rootBundle.loadString('assets/catalog/items.json'))
-            as List<dynamic>;
-    if (mounted) {
-      setState(
-        () => _categories = {
-          for (final value in values)
-            (value as Map<String, dynamic>)['id'] as String:
-                value['category'] as String,
-        },
-      );
-    }
+  }
+
+  @override
+  void dispose() {
+    _mastersSubscription?.cancel();
+    super.dispose();
   }
 
   void _edit(LocalItem? item, String shopId, bool writable) async {
@@ -110,7 +104,19 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
     if (shopId == null) return const SizedBox.shrink();
     if (_seedShop != shopId) {
       _seedShop = shopId;
-      _itemsStream = ref.read(catalogRepositoryProvider).watch(shopId);
+      final catalog = ref.read(catalogRepositoryProvider);
+      _itemsStream = catalog.watch(shopId);
+      _mastersSubscription?.cancel();
+      _mastersSubscription = catalog.watchMasters().listen((masters) {
+        if (mounted) {
+          setState(
+            () => _categories = {
+              for (final master in masters)
+                if (master.deletedAt == null) master.id: master.category,
+            },
+          );
+        }
+      });
       _seed = _prepare(shopId);
     }
     final writable = license.canWriteAt(DateTime.now().toUtc());

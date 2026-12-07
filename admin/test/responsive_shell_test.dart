@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tentbook_admin/data/admin_api.dart';
 import 'package:tentbook_admin/main.dart';
 
-class FakeAdminRepository implements AdminRepository {
+class FakeAdminRepository extends AdminRepository {
   final shops = <Shop>[
     const Shop(
       id: 'shop-1',
@@ -184,6 +184,95 @@ class BillingFakeRepository extends FakeAdminRepository {
   }
 }
 
+class ToolsFakeRepository extends FakeAdminRepository {
+  final catalog = <MasterCatalogItem>[];
+  final versions = <AppVersionRule>[];
+  final announcements = <SellerAnnouncement>[];
+
+  @override
+  Future<SellerDashboard> dashboard() async => SellerDashboard(
+    shops: shops.length,
+    totalLicenses: 2,
+    activeLicenses: 1,
+    expiredLicenses: 1,
+    activatedDevices: 1,
+    recentlyActiveDevices: 1,
+    openTickets: 0,
+    balanceRupees: '1200',
+    districts: const [],
+    recentShops: [
+      {
+        'id': shops.first.id,
+        'shopName': shops.first.shopName,
+        'ownerName': shops.first.ownerName,
+        'createdAt': DateTime.now().toIso8601String(),
+      },
+    ],
+  );
+  @override
+  Future<List<SupportTicket>> listTickets({String? status}) async => [];
+  @override
+  Future<List<MasterCatalogItem>> listCatalog() async => List.of(catalog);
+  @override
+  Future<MasterCatalogItem> createCatalogItem(
+    Map<String, dynamic> fields,
+  ) async {
+    final item = MasterCatalogItem(
+      id: 'item-1',
+      name: fields['name'] as String,
+      category: fields['category'] as String,
+      unit: fields['unit'] as String,
+      defaultRateRupees: fields['defaultRateRupees'] as int,
+      defaultPricingMode: fields['defaultPricingMode'] as String,
+      sortOrder: fields['sortOrder'] as int,
+    );
+    catalog.add(item);
+    return item;
+  }
+
+  @override
+  Future<List<AppVersionRule>> listVersions() async => List.of(versions);
+  @override
+  Future<AppVersionRule> saveVersion(
+    String platform,
+    Map<String, dynamic> fields,
+  ) async {
+    final rule = AppVersionRule(
+      platform: platform,
+      minimumVersion: fields['minimumVersion'] as String,
+      forceUpdateMessage: fields['forceUpdateMessage'] as String,
+    );
+    versions.removeWhere((item) => item.platform == platform);
+    versions.add(rule);
+    return rule;
+  }
+
+  @override
+  Future<List<SellerAnnouncement>> listAnnouncements() async =>
+      List.of(announcements);
+  @override
+  Future<SellerAnnouncement> saveAnnouncement(
+    String? id,
+    Map<String, dynamic> fields,
+  ) async {
+    final item = SellerAnnouncement(
+      id: id ?? 'announcement-1',
+      title: fields['title'] as String,
+      body: fields['body'] as String,
+      startsAt: DateTime.parse(fields['startsAt'] as String),
+      endsAt: fields['endsAt'] == null
+          ? null
+          : DateTime.parse(fields['endsAt'] as String),
+      shopIds: (fields['shopIds'] as List<dynamic>).cast<String>(),
+    );
+    announcements.add(item);
+    return item;
+  }
+
+  @override
+  Future<List<AdminAuditEntry>> listAudit({int page = 1}) async => [];
+}
+
 void main() {
   testWidgets('admin signs in and manages customers on phone and desktop', (
     tester,
@@ -296,4 +385,79 @@ void main() {
     expect(find.text('₹1,200'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Phase 17 tools fit phone and desktop and save catalog, version and notice',
+    (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      final repository = ToolsFakeRepository();
+      await tester.pumpWidget(TentBookAdminApp(repository: repository));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'admin@example.com',
+      );
+      await tester.enterText(find.byType(TextFormField).at(1), 'password');
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Overview').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Seller balance'), findsOneWidget);
+      await tester.tap(find.text('Tools').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Admin tools'), findsOneWidget);
+      await tester.tap(find.text('Catalog').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add master item'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Name'),
+        'New canopy',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Category'),
+        'Tent',
+      );
+      await tester.tap(find.text('Save').last);
+      await tester.pumpAndSettle();
+      expect(repository.catalog.single.name, 'New canopy');
+      await tester.tap(find.text('Versions').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Android · Not set'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Minimum version'),
+        '1.2.3',
+      );
+      await tester.tap(find.text('Save').last);
+      await tester.pumpAndSettle();
+      expect(repository.versions.single.minimumVersion, '1.2.3');
+      await tester.tap(find.text('Announcements').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New announcement'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Title'),
+        'Service notice',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Message'),
+        'We are here to help.',
+      );
+      await tester.tap(find.text('Save').last);
+      await tester.pumpAndSettle();
+      expect(repository.announcements.single.title, 'Service notice');
+      expect(tester.takeException(), isNull);
+      tester.view.physicalSize = const Size(320, 700);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      tester.view.physicalSize = const Size(1280, 900);
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

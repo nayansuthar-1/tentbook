@@ -31,9 +31,19 @@ const activationInput = z.object({
   deviceId: z.string().min(8).max(256),
   platform: z.enum(['android', 'web', 'ios']),
   deviceLabel: z.string().trim().max(120).optional(),
-  appVersion: z.string().trim().max(50).optional(),
+  appVersion: z.string().trim().regex(/^\d{1,5}\.\d{1,5}(?:\.\d{1,5})?(?:\+\d{1,8})?$/).optional(),
 }).strict();
 const digest = (value) => createHash('sha256').update(value).digest('hex');
+const olderThan = (version, minimum) => {
+  if (!version) return true;
+  const a = version.split('+')[0].split('.').map(Number);
+  const b = minimum.split('.').map(Number);
+  for (let index = 0; index < 3; index++) {
+    const part = a[index] ?? 0;
+    if (part !== b[index]) return part < b[index];
+  }
+  return false;
+};
 const digits = (value) => value.replace(/\D/g, '');
 const newKey = () => `TB-${randomBytes(16).toString('hex').toUpperCase().match(/.{8}/g).join('-')}`;
 
@@ -270,6 +280,13 @@ export function sellerBillingRouter(pool, requireAdmin, authLimit) {
       const now = Date.now();
       if (license.starts_at.getTime() > now) return { ...details, valid: false, reason: 'not_started', deviceBound: false };
       if (license.expires_at && license.expires_at.getTime() <= now) return { ...details, valid: false, reason: 'expired', deviceBound: false };
+      const versionRule = await client.query(`SELECT minimum_version, force_update_message
+        FROM app_versions WHERE platform = $1 AND deleted_at IS NULL`, [input.platform]);
+      if (versionRule.rowCount && olderThan(input.appVersion, versionRule.rows[0].minimum_version)) {
+        return { ...details, valid: false, reason: 'update_required', deviceBound: false,
+          minimumVersion: versionRule.rows[0].minimum_version,
+          forceUpdateMessage: versionRule.rows[0].force_update_message };
+      }
       const deviceHash = digest(input.deviceId);
       const existing = await client.query(`SELECT id, device_id_hash, platform FROM devices
         WHERE license_id = $1 AND unbound_at IS NULL AND deleted_at IS NULL FOR UPDATE`, [license.id]);

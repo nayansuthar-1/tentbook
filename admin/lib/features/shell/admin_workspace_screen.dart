@@ -5,6 +5,8 @@ import '../../data/admin_api.dart';
 import '../customers/customers_screen.dart';
 import '../seller/licenses_screen.dart';
 import '../seller/payments_screen.dart';
+import 'admin_tools_screen.dart';
+import 'seller_dashboard_screen.dart';
 
 class AdminWorkspaceScreen extends StatefulWidget {
   const AdminWorkspaceScreen({
@@ -23,12 +25,19 @@ class AdminWorkspaceScreen extends StatefulWidget {
 
 class _AdminWorkspaceScreenState extends State<AdminWorkspaceScreen> {
   int _selected = 1;
-  static const _labels = ['Overview', 'Customers', 'Licenses', 'Payments'];
+  static const _labels = [
+    'Overview',
+    'Customers',
+    'Licenses',
+    'Payments',
+    'Tools',
+  ];
   static const _icons = [
     Icons.space_dashboard_rounded,
     Icons.storefront_rounded,
     Icons.verified_user_rounded,
     Icons.payments_rounded,
+    Icons.tune_rounded,
   ];
 
   @override
@@ -116,7 +125,15 @@ class _AdminWorkspaceScreenState extends State<AdminWorkspaceScreen> {
                   repository: widget.repository,
                   user: widget.user,
                 ),
-                _ => _section(context),
+                4 => AdminToolsScreen(
+                  repository: widget.repository,
+                  user: widget.user,
+                ),
+                _ => SellerDashboardScreen(
+                  repository: widget.repository,
+                  onCustomers: () => setState(() => _selected = 1),
+                  onTools: () => setState(() => _selected = 4),
+                ),
               },
             ),
           ],
@@ -138,50 +155,4 @@ class _AdminWorkspaceScreenState extends State<AdminWorkspaceScreen> {
       );
     },
   );
-
-  Widget _section(BuildContext context) {
-    final overview = _selected == 0;
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 900),
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Text(
-              overview ? 'Seller workspace' : _labels[_selected],
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              overview
-                  ? 'Manage customers, licenses and seller payments from one place.'
-                  : 'This area is planned for a later phase.',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 24),
-            if (overview)
-              Card(
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(20),
-                  leading: const Icon(
-                    Icons.storefront_rounded,
-                    color: AdminTheme.orange,
-                    size: 32,
-                  ),
-                  title: const Text('Customer accounts'),
-                  subtitle: const Text(
-                    'Search shops, update profiles and record seller notes.',
-                  ),
-                  trailing: const Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 18,
-                  ),
-                  onTap: () => setState(() => _selected = 1),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }

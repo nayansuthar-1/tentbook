@@ -163,6 +163,13 @@ class AppLocalizationsHi extends AppLocalizations {
       'लाइसेंस चालू नहीं हुआ। जानकारी जाँचकर फिर कोशिश करें।';
 
   @override
+  String get updateRequired =>
+      'TentBook का नया संस्करण आवश्यक है। जारी रखने के लिए ऐप अपडेट करें।';
+
+  @override
+  String get announcements => 'सूचनाएँ';
+
+  @override
   String get networkUnavailable =>
       'सर्वर से संपर्क नहीं हो सका। इंटरनेट जाँचें।';
 

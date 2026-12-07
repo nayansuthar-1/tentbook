@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../staff/staff_auth.dart';
 
 import '../profile/business_profile.dart';
@@ -26,6 +27,7 @@ class LicenseSnapshot {
     required this.checkedAt,
     required this.lastObservedAt,
     this.denialReason,
+    this.forceUpdateMessage,
   });
 
   final String licenseKey;
@@ -39,6 +41,7 @@ class LicenseSnapshot {
   final DateTime checkedAt;
   final DateTime lastObservedAt;
   final String? denialReason;
+  final String? forceUpdateMessage;
 
   Map<String, dynamic> toJson() => {
     'licenseKey': licenseKey,
@@ -52,6 +55,7 @@ class LicenseSnapshot {
     'checkedAt': checkedAt.toIso8601String(),
     'lastObservedAt': lastObservedAt.toIso8601String(),
     'denialReason': denialReason,
+    'forceUpdateMessage': forceUpdateMessage,
   };
 
   factory LicenseSnapshot.fromJson(Map<String, dynamic> json) =>
@@ -69,6 +73,7 @@ class LicenseSnapshot {
         checkedAt: DateTime.parse(json['checkedAt'] as String),
         lastObservedAt: DateTime.parse(json['lastObservedAt'] as String),
         denialReason: json['denialReason'] as String?,
+        forceUpdateMessage: json['forceUpdateMessage'] as String?,
       );
 
   LicenseSnapshot observedAt(
@@ -87,6 +92,7 @@ class LicenseSnapshot {
     checkedAt: checkedAt,
     lastObservedAt: now,
     denialReason: keepReason ? denialReason : reason,
+    forceUpdateMessage: forceUpdateMessage,
   );
 
   LicenseSnapshot withPhone(String value) => LicenseSnapshot(
@@ -101,6 +107,7 @@ class LicenseSnapshot {
     checkedAt: checkedAt,
     lastObservedAt: lastObservedAt,
     denialReason: denialReason,
+    forceUpdateMessage: forceUpdateMessage,
   );
 }
 
@@ -115,6 +122,7 @@ class LicenseVerification {
     this.graceDays,
     this.checkedAt,
     this.profile,
+    this.forceUpdateMessage,
   });
   final bool valid;
   final String? reason;
@@ -125,6 +133,7 @@ class LicenseVerification {
   final int? graceDays;
   final DateTime? checkedAt;
   final BusinessProfile? profile;
+  final String? forceUpdateMessage;
 
   factory LicenseVerification.fromJson(Map<String, dynamic> json) =>
       LicenseVerification(
@@ -147,6 +156,7 @@ class LicenseVerification {
             : BusinessProfile.fromServer(
                 json['profile'] as Map<String, dynamic>,
               ),
+        forceUpdateMessage: json['forceUpdateMessage'] as String?,
       );
 }
 
@@ -156,11 +166,13 @@ class LicenseState {
     this.online = false,
     this.checking = false,
     this.error,
+    this.updateMessage,
   });
   final LicenseSnapshot? snapshot;
   final bool online;
   final bool checking;
   final String? error;
+  final String? updateMessage;
 
   LicenseAccess accessAt(DateTime now) {
     final license = snapshot;
@@ -265,12 +277,17 @@ class HttpLicenseGateway implements LicenseGateway {
       );
   final Dio _dio;
 
-  Map<String, dynamic> _body(String key, String phone, String deviceId) => {
+  Future<Map<String, dynamic>> _body(
+    String key,
+    String phone,
+    String deviceId,
+  ) async => {
     'licenseKey': key,
     'phone': phone,
     'deviceId': deviceId,
     'platform': kIsWeb ? 'web' : 'android',
     'deviceLabel': kIsWeb ? 'Web browser' : 'Android device',
+    'appVersion': (await PackageInfo.fromPlatform()).version,
   };
 
   Future<T> _request<T>(Future<T> Function() action) async {
@@ -293,7 +310,7 @@ class HttpLicenseGateway implements LicenseGateway {
   ) => _request(() async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/v1/licenses/activate',
-      data: _body(key, phone, deviceId),
+      data: await _body(key, phone, deviceId),
     );
     return LicenseVerification.fromJson(response.data!);
   });
@@ -303,7 +320,11 @@ class HttpLicenseGateway implements LicenseGateway {
       _request(() async {
         final response = await _dio.post<Map<String, dynamic>>(
           '/v1/licenses/check',
-          data: _body(snapshot.licenseKey, snapshot.phone, snapshot.deviceId),
+          data: await _body(
+            snapshot.licenseKey,
+            snapshot.phone,
+            snapshot.deviceId,
+          ),
         );
         return LicenseVerification.fromJson(response.data!);
       });
@@ -394,6 +415,7 @@ class LicenseController extends Notifier<LicenseState> {
         state = LicenseState(
           snapshot: state.snapshot,
           error: result.reason ?? 'invalid_key',
+          updateMessage: result.forceUpdateMessage,
         );
         return false;
       }
@@ -495,9 +517,14 @@ class LicenseController extends Notifier<LicenseState> {
           checkedAt: old.checkedAt,
           lastObservedAt: now,
           denialReason: result.reason ?? 'license_inactive',
+          forceUpdateMessage: result.forceUpdateMessage,
         );
         await ref.read(activationStoreProvider).writeSnapshot(denied);
-        state = LicenseState(snapshot: denied, error: denied.denialReason);
+        state = LicenseState(
+          snapshot: denied,
+          error: denied.denialReason,
+          updateMessage: denied.forceUpdateMessage,
+        );
       }
     } on LicenseNetworkException {
       final now = _now();

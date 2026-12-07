@@ -6,6 +6,8 @@ import '../../core/app_theme.dart';
 import '../../core/widgets/tent_widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../staff/staff_session.dart';
+import '../onboarding/license_controller.dart';
+import 'admin_feed.dart';
 
 class MorePanel extends ConsumerWidget {
   const MorePanel({super.key});
@@ -15,6 +17,13 @@ class MorePanel extends ConsumerWidget {
     final strings = AppLocalizations.of(context);
     final staff = ref.watch(staffSessionProvider);
     final owner = !staff.configured || staff.current?.role == 'owner';
+    final shopId = ref.watch(licenseControllerProvider).snapshot?.shopId;
+    final feed = ref.watch(adminFeedProvider);
+    final announcements = feed.shopId == shopId
+        ? feed.announcements
+              .where((item) => item.activeAt(DateTime.now().toUtc()))
+              .toList()
+        : <AppAnnouncement>[];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
       children: [
@@ -141,6 +150,46 @@ class MorePanel extends ConsumerWidget {
             );
           },
         ),
+        if (announcements.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text(
+            strings.announcements,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          for (final announcement in announcements)
+            Card(
+              child: ListTile(
+                leading: const Icon(
+                  Icons.campaign_outlined,
+                  color: AppColors.orange,
+                ),
+                title: Text(announcement.title),
+                subtitle: Text(
+                  announcement.body,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text(announcement.title),
+                    content: SingleChildScrollView(
+                      child: Text(announcement.body),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(
+                          MaterialLocalizations.of(context).closeButtonTooltip,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }

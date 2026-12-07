@@ -234,6 +234,9 @@ export function syncRouter(pool, appLimit, staffAuth) {
       client.query(`SELECT version, entity_type, entity_id, payload FROM sync_changes
         WHERE shop_id = $1 AND version > $2 ORDER BY version LIMIT $3`,
       [req.shopId, input.cursor, input.limit + 1]));
+    await pool.query(`UPDATE devices SET last_sync_at = now()
+      WHERE shop_id = $1 AND device_id_hash = $2 AND unbound_at IS NULL AND deleted_at IS NULL`,
+    [req.shopId, req.deviceHash]);
     const rows = result.rows.slice(0, input.limit);
     res.json({
       changes: rows.map((row) => ({
@@ -689,6 +692,9 @@ export function syncRouter(pool, appLimit, staffAuth) {
       return output;
     });
     if (results.forbidden) return res.status(403).json({ error: 'not_assigned' });
+    await pool.query(`UPDATE devices SET last_sync_at = now()
+      WHERE shop_id = $1 AND device_id_hash = $2 AND unbound_at IS NULL AND deleted_at IS NULL`,
+    [req.shopId, req.deviceHash]);
     res.json({ results });
   });
   return router;

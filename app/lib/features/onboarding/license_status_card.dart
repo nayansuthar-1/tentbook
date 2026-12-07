@@ -21,6 +21,7 @@ String licenseMessage(AppLocalizations strings, String? reason) =>
       'storage_unavailable' => strings.storageUnavailable,
       'profile_sync_failed' => strings.profileSyncFailed,
       'verification_failed' => strings.verificationFailed,
+      'update_required' => strings.updateRequired,
       _ => strings.activationFailed,
     };
 
@@ -72,8 +73,13 @@ class LicenseStatusCard extends StatelessWidget {
             if (reason != null) ...[
               const SizedBox(height: 8),
               Text(licenseMessage(strings, reason)),
+              if (reason == 'update_required' &&
+                  snapshot?.forceUpdateMessage != null) ...[
+                const SizedBox(height: 6),
+                Text(snapshot!.forceUpdateMessage!),
+              ],
             ],
-            if (blocked) ...[
+            if (blocked && reason != 'update_required') ...[
               const SizedBox(height: 8),
               Text(strings.readOnlyHint),
               const SizedBox(height: 6),

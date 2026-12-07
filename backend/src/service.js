@@ -11,6 +11,7 @@ import { BillingError, sellerBillingRouter } from './seller_billing.js';
 import { appProfileRouter } from './app_profile.js';
 import { syncRouter } from './sync.js';
 import { requireStaff, staffRouter } from './staff.js';
+import { adminToolsRouter } from './admin_tools.js';
 
 const loginInput = z.object({ email: z.email().max(254), password: z.string().min(1).max(1024) }).strict();
 const refreshInput = z.object({ refreshToken: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
@@ -293,6 +294,7 @@ export function createServer({ pool = createPool(), config = configFromEnv() } =
   app.locals.withShop = (shopId, action) => withShop(pool, shopId, action);
 
   app.use(sellerBillingRouter(pool, requireAdmin, appLimit));
+  app.use(adminToolsRouter(pool, requireAdmin, appLimit));
   const staffAuth = requireStaff(pool, config.secret);
   app.use(staffRouter(pool, config.secret, authLimit, appLimit));
   app.use(appProfileRouter(pool, appLimit, staffAuth));

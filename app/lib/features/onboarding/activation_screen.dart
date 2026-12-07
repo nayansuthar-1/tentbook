@@ -188,6 +188,16 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
                               color: Theme.of(context).colorScheme.error,
                             ),
                           ),
+                          if (license.error == 'update_required' &&
+                              license.updateMessage != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              license.updateMessage!,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ],
                         ],
                         const SizedBox(height: 16),
                         Text(

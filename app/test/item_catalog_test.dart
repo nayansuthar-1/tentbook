@@ -124,4 +124,91 @@ void main() {
       expect((await catalog.watch(shop).first).length, 550);
     },
   );
+
+  test(
+    'admin master feed adds defaults without overwriting a shop catalog',
+    () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final catalog = CatalogRepository(database);
+      const shop = '00000000-0000-4000-8000-000000000abd';
+      const newId = '00000000-0000-4000-8000-000000000fff';
+      await catalog.seed(shop);
+      final before = await catalog.watch(shop).first;
+      final chair = before.firstWhere((item) => item.name == 'Plastic chair');
+      final archived = before.firstWhere(
+        (item) => item.name == 'Banquet chair',
+      );
+      await catalog.save(
+        shop,
+        id: chair.id,
+        name: chair.name,
+        unit: chair.unit,
+        stockQuantity: 12,
+        pricingMode: chair.pricingMode,
+        rateRupees: 44,
+        lossChargeRupees: 10,
+      );
+      final now = DateTime.now().toUtc().toIso8601String();
+      final values = [
+        {
+          'id': chair.masterItemId,
+          'name': 'Plastic chair',
+          'category': 'Seating',
+          'unit': 'piece',
+          'defaultRateRupees': 99,
+          'defaultPricingMode': 'per_event',
+          'imagePath': null,
+          'updatedAt': now,
+          'deletedAt': null,
+        },
+        {
+          'id': archived.masterItemId,
+          'name': 'Banquet chair',
+          'category': 'Seating',
+          'unit': 'piece',
+          'defaultRateRupees': 25,
+          'defaultPricingMode': 'per_event',
+          'imagePath': null,
+          'updatedAt': now,
+          'deletedAt': now,
+        },
+        {
+          'id': newId,
+          'name': 'New canopy',
+          'category': 'Tent',
+          'unit': 'piece',
+          'defaultRateRupees': 300,
+          'defaultPricingMode': 'per_day',
+          'imagePath': null,
+          'updatedAt': now,
+          'deletedAt': null,
+        },
+      ];
+      await catalog.applyMasterFeed(shop, values);
+      await catalog.seed(shop);
+      expect((await catalog.get(shop, chair.id))!.rateRupees, 44);
+      expect((await catalog.get(shop, archived.id))!.name, 'Banquet chair');
+      final masters = await catalog.watchMasters().first;
+      expect(
+        masters
+            .firstWhere((item) => item.id == chair.masterItemId)
+            .defaultRateRupees,
+        99,
+      );
+      expect(
+        masters
+            .firstWhere((item) => item.id == archived.masterItemId)
+            .deletedAt,
+        isNotNull,
+      );
+      final after = await catalog.watch(shop).first;
+      expect(after.length, 41);
+      expect(
+        after.firstWhere((item) => item.masterItemId == newId).rateRupees,
+        300,
+      );
+      expect((await catalog.pending(shop)).length, 41);
+    },
+  );
 }

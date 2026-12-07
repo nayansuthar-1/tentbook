@@ -163,6 +163,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not activate. Check the details and try again.';
 
   @override
+  String get updateRequired =>
+      'A newer TentBook version is required. Update the app to continue.';
+
+  @override
+  String get announcements => 'Announcements';
+
+  @override
   String get networkUnavailable =>
       'Could not reach the server. Check your internet connection.';
 

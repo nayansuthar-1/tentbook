@@ -16,6 +16,7 @@ import '../sync/sync_controller.dart';
 import '../finance/finance_screen.dart';
 import '../finance/due_notifications.dart';
 import 'more_panel.dart';
+import 'admin_feed.dart';
 import '../staff/staff_session.dart';
 import '../staff/staff_login_screen.dart';
 import '../staff/staff_work_screen.dart';
@@ -38,6 +39,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final snapshot = ref.read(licenseControllerProvider).snapshot;
       if (snapshot != null) {
         unawaited(ref.read(staffSessionProvider.notifier).load(snapshot));
+        _loadAdminFeed(ref.read(licenseControllerProvider));
       }
     });
   }
@@ -51,6 +53,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   ];
 
   void _select(int index) => setState(() => _selectedIndex = index);
+
+  void _loadAdminFeed(LicenseState license) {
+    final snapshot = license.snapshot;
+    if (snapshot == null) return;
+    final feed = ref.read(adminFeedProvider.notifier);
+    unawaited(() async {
+      await feed.loadCached(snapshot.shopId);
+      if (license.online) {
+        await feed.refresh(
+          shopId: snapshot.shopId,
+          key: snapshot.licenseKey,
+          deviceId: snapshot.deviceId,
+        );
+      }
+    }());
+  }
 
   Future<void> _newBooking() async {
     final license = ref.read(licenseControllerProvider);
@@ -87,6 +105,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<LicenseState>(licenseControllerProvider, (previous, next) {
+      if (next.snapshot != null &&
+          (previous?.snapshot?.shopId != next.snapshot?.shopId ||
+              (next.online && previous?.online != true))) {
+        _loadAdminFeed(next);
+      }
+    });
     final staff = ref.watch(staffSessionProvider);
     ref.listen<StaffState>(staffSessionProvider, (previous, next) {
       if (next.verified &&

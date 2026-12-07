@@ -12,6 +12,7 @@ import '../bookings/bookings_screen.dart';
 import '../onboarding/license_controller.dart';
 import '../profile/profile_repository.dart';
 import '../reports/report_repository.dart';
+import 'admin_feed.dart';
 
 class HomeDashboard extends ConsumerWidget {
   const HomeDashboard({
@@ -30,6 +31,10 @@ class HomeDashboard extends ConsumerWidget {
     final shopId = license.snapshot?.shopId;
     final db = ref.read(appDatabaseProvider);
     final now = DateTime.now();
+    final feed = ref.watch(adminFeedProvider);
+    final announcements = feed.shopId == shopId
+        ? feed.announcements.where((item) => item.activeAt(now.toUtc())).take(2)
+        : <AppAnnouncement>[];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 26, 16, 32),
       children: [
@@ -60,6 +65,70 @@ class HomeDashboard extends ConsumerWidget {
             context,
           ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
         ),
+        if (announcements.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          for (final announcement in announcements)
+            Card(
+              child: InkWell(
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text(announcement.title),
+                    content: SingleChildScrollView(
+                      child: Text(announcement.body),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(
+                          MaterialLocalizations.of(context).closeButtonTooltip,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.campaign_outlined,
+                        color: AppColors.orange,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.announcements,
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(color: AppColors.orange),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              announcement.title,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              announcement.body,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: AppColors.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
         const SizedBox(height: 24),
         if (shopId != null)
           StreamBuilder<ReportSnapshot>(

@@ -62,6 +62,7 @@ export function requireAppDevice(pool) {
           AND s.deleted_at IS NULL`, [digest(match[1]), digest(deviceId)]);
       if (!result.rowCount) return res.status(403).json({ error: 'license_inactive' });
       req.shopId = result.rows[0].shop_id;
+      req.deviceHash = digest(deviceId);
       next();
     } catch (error) { next(error); }
   };

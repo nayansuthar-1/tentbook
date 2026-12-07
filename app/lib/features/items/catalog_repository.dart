@@ -31,20 +31,26 @@ class CatalogRepository {
       for (final value in source) {
         final data = value as Map<String, dynamic>;
         final masterId = data['id'] as String;
-        await database
-            .into(database.localMasterItems)
-            .insertOnConflictUpdate(
-              LocalMasterItemsCompanion.insert(
-                id: masterId,
-                name: data['name'] as String,
-                category: data['category'] as String,
-                unit: data['unit'] as String,
-                defaultRateRupees: data['rate'] as int,
-                defaultPricingMode: data['mode'] as String,
-                imagePath: Value(data['image'] as String),
-                updatedAt: now,
-              ),
-            );
+        final existingMaster = await (database.select(
+          database.localMasterItems,
+        )..where((row) => row.id.equals(masterId))).getSingleOrNull();
+        if (existingMaster == null) {
+          await database
+              .into(database.localMasterItems)
+              .insert(
+                LocalMasterItemsCompanion.insert(
+                  id: masterId,
+                  name: data['name'] as String,
+                  category: data['category'] as String,
+                  unit: data['unit'] as String,
+                  defaultRateRupees: data['rate'] as int,
+                  defaultPricingMode: data['mode'] as String,
+                  imagePath: Value(data['image'] as String),
+                  updatedAt: now,
+                ),
+              );
+        }
+        if (existingMaster?.deletedAt != null) continue;
         final itemId = const Uuid().v5(
           Namespace.url.value,
           '$shopId/$masterId',
@@ -68,6 +74,67 @@ class CatalogRepository {
                 rateRupees: data['rate'] as int,
                 lossChargeRupees: 0,
                 imagePath: Value(data['image'] as String),
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await _queue(shopId, itemId, 'upsert');
+      }
+    });
+  }
+
+  Stream<List<LocalMasterItem>> watchMasters() =>
+      database.select(database.localMasterItems).watch();
+
+  Future<void> applyMasterFeed(String shopId, List<dynamic> values) async {
+    await database.transaction(() async {
+      for (final value in values) {
+        final data = value as Map<String, dynamic>;
+        final masterId = data['id'] as String;
+        final archived = data['deletedAt'] as String?;
+        await database
+            .into(database.localMasterItems)
+            .insertOnConflictUpdate(
+              LocalMasterItemsCompanion.insert(
+                id: masterId,
+                name: data['name'] as String,
+                category: data['category'] as String,
+                unit: data['unit'] as String,
+                defaultRateRupees: data['defaultRateRupees'] as int,
+                defaultPricingMode: data['defaultPricingMode'] as String,
+                imagePath: Value(data['imagePath'] as String?),
+                updatedAt: DateTime.parse(data['updatedAt'] as String),
+                deletedAt: Value(
+                  archived == null ? null : DateTime.parse(archived),
+                ),
+              ),
+            );
+        if (archived != null) continue;
+        final itemId = const Uuid().v5(
+          Namespace.url.value,
+          '$shopId/$masterId',
+        );
+        final exists =
+            await (database.select(database.localItems)..where(
+                  (row) => row.id.equals(itemId) & row.shopId.equals(shopId),
+                ))
+                .getSingleOrNull();
+        if (exists != null) continue;
+        final now = DateTime.now().toUtc();
+        await database
+            .into(database.localItems)
+            .insert(
+              LocalItemsCompanion.insert(
+                id: itemId,
+                shopId: shopId,
+                masterItemId: Value(masterId),
+                name: data['name'] as String,
+                unit: data['unit'] as String,
+                stockQuantity: 0,
+                pricingMode: data['defaultPricingMode'] as String,
+                rateRupees: data['defaultRateRupees'] as int,
+                lossChargeRupees: 0,
+                imagePath: Value(data['imagePath'] as String?),
                 createdAt: now,
                 updatedAt: now,
               ),
