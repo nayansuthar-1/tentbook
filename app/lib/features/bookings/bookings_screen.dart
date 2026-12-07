@@ -643,22 +643,19 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                                   ],
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              TentStatusPill(
-                                label: bookingStatusLabel(
-                                  strings,
-                                  booking.status,
-                                ),
-                                tone: switch (booking.status) {
-                                  'confirmed' ||
-                                  'returned' ||
-                                  'closed' => TentStatusTone.green,
-                                  'cancelled' => TentStatusTone.red,
-                                  'draft' => TentStatusTone.orange,
-                                  _ => TentStatusTone.neutral,
-                                },
-                              ),
                             ],
+                          ),
+                          const SizedBox(height: 10),
+                          TentStatusPill(
+                            label: bookingStatusLabel(strings, booking.status),
+                            tone: switch (booking.status) {
+                              'confirmed' ||
+                              'returned' ||
+                              'closed' => TentStatusTone.green,
+                              'cancelled' => TentStatusTone.red,
+                              'draft' => TentStatusTone.orange,
+                              _ => TentStatusTone.neutral,
+                            },
                           ),
                           const SizedBox(height: 6),
                           if (booking.cancellationReason != null)

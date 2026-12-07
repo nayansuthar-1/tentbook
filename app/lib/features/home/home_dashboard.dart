@@ -210,45 +210,54 @@ class HomeDashboard extends ConsumerWidget {
                     for (final booking in upcoming) ...[
                       Card(
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(14),
                           onTap: onBookings,
                           child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                TentDateBadge(
-                                  date: DateTime.parse(booking.eventStartDate),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        names[booking.customerId] ??
-                                            strings.bookingCustomer,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.titleMedium,
+                                Row(
+                                  children: [
+                                    TentDateBadge(
+                                      date: DateTime.parse(
+                                        booking.eventStartDate,
                                       ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        '${bookingEventLabel(strings, booking.eventType)} '
-                                        '· ${booking.venue ?? strings.bookings}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(color: AppColors.muted),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            names[booking.customerId] ??
+                                                strings.bookingCustomer,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.titleMedium,
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            '${bookingEventLabel(strings, booking.eventType)} '
+                                            '· ${booking.venue ?? strings.bookings}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: AppColors.muted,
+                                                ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(height: 10),
                                 TentStatusPill(
                                   label: bookingStatusLabel(
                                     strings,

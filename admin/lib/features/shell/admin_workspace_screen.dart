@@ -63,9 +63,16 @@ class _AdminWorkspaceScreenState extends State<AdminWorkspaceScreen> {
           actions: [
             if (wide)
               Center(
-                child: Text(
-                  widget.user.email,
-                  style: Theme.of(context).textTheme.bodyMedium,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 240),
+                  child: Text(
+                    widget.user.email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(color: AdminTheme.muted),
+                  ),
                 ),
               ),
             IconButton(

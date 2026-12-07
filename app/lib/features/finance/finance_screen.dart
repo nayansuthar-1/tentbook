@@ -81,14 +81,14 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                 onChanged: (value) =>
                     setState(() => search = value.toLowerCase()),
               ),
-              Row(
+              Wrap(
+                spacing: 8,
                 children: [
                   ChoiceChip(
                     label: Text(strings.financeFilterDue),
                     selected: unpaidOnly,
                     onSelected: (_) => setState(() => unpaidOnly = true),
                   ),
-                  const SizedBox(width: 8),
                   ChoiceChip(
                     label: Text(strings.financeFilterAll),
                     selected: !unpaidOnly,
@@ -137,15 +137,15 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                         color: AppColors.orangeTint,
                         child: Padding(
                           padding: const EdgeInsets.all(18),
-                          child: Row(
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 12,
+                            runSpacing: 4,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  strings.financeDue,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium,
-                                ),
+                              Text(
+                                strings.financeDue,
+                                style: Theme.of(context).textTheme.titleMedium,
                               ),
                               Text(
                                 InvoiceDocument.money(totalDue),

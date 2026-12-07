@@ -53,17 +53,28 @@ class SummaryMetricCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     color: background,
     child: Padding(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.muted,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(icon, size: 19, color: valueColor ?? AppColors.muted),
+            ],
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 10),
           Text(
             value,
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
@@ -71,7 +82,7 @@ class SummaryMetricCard extends StatelessWidget {
             ),
           ),
           if (subtitle != null) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Text(
               subtitle!,
               style: Theme.of(
@@ -160,10 +171,12 @@ class TentBottomNavigation extends StatelessWidget {
   const TentBottomNavigation({
     super.key,
     required this.labels,
+    required this.icons,
     required this.selectedIndex,
     required this.onSelected,
   });
   final List<String> labels;
+  final List<IconData> icons;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
@@ -176,7 +189,7 @@ class TentBottomNavigation extends StatelessWidget {
     child: SafeArea(
       top: false,
       child: SizedBox(
-        height: 74,
+        height: 68,
         child: Row(
           children: [
             for (var i = 0; i < labels.length; i++)
@@ -190,17 +203,14 @@ class TentBottomNavigation extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: i == selectedIndex
-                                ? AppColors.orange
-                                : const Color(0xFFD1D5DB),
-                          ),
+                        Icon(
+                          icons[i],
+                          size: 22,
+                          color: i == selectedIndex
+                              ? AppColors.orange
+                              : AppColors.muted,
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 5),
                         Text(
                           labels[i],
                           maxLines: 1,
@@ -210,6 +220,9 @@ class TentBottomNavigation extends StatelessWidget {
                                 color: i == selectedIndex
                                     ? AppColors.orange
                                     : AppColors.muted,
+                                fontWeight: i == selectedIndex
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
                               ),
                         ),
                       ],

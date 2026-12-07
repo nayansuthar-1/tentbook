@@ -46,23 +46,27 @@ abstract final class AppTheme {
         const TextTheme(
           displaySmall: TextStyle(
             fontSize: 26,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             height: 1.2,
+            letterSpacing: -0.7,
           ),
           headlineLarge: TextStyle(
             fontSize: 26,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             height: 1.2,
+            letterSpacing: -0.7,
           ),
           headlineMedium: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w700,
             height: 1.25,
+            letterSpacing: -0.5,
           ),
           headlineSmall: TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.w700,
             height: 1.3,
+            letterSpacing: -0.3,
           ),
           titleLarge: TextStyle(
             fontSize: 16,
@@ -127,21 +131,24 @@ abstract final class AppTheme {
         backgroundColor: AppColors.canvas,
         foregroundColor: AppColors.ink,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
           fontFamily: 'Inter',
           fontFamilyFallback: ['NotoSansDevanagari'],
-          fontSize: 22,
+          fontSize: 20,
           fontWeight: FontWeight.w700,
+          letterSpacing: -0.3,
           color: AppColors.ink,
         ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,
-        margin: const EdgeInsets.symmetric(vertical: 4),
+        clipBehavior: Clip.antiAlias,
+        margin: const EdgeInsets.symmetric(vertical: 3),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           side: const BorderSide(color: AppColors.line),
         ),
       ),
@@ -189,6 +196,14 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.line),
         ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.orange, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.red),
+        ),
         labelStyle: text.bodySmall?.copyWith(color: AppColors.muted),
         hintStyle: text.bodyLarge?.copyWith(color: const Color(0xFF9CA3AF)),
       ),
@@ -215,6 +230,12 @@ abstract final class AppTheme {
         backgroundColor: Colors.white,
         indicatorColor: AppColors.orangeSoft,
         selectedIconTheme: IconThemeData(color: AppColors.orange),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.ink,
+        contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }

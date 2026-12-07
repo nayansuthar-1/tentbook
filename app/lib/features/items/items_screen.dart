@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/app_format.dart';
+import '../../core/app_theme.dart';
 import '../../core/database/app_database.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../onboarding/license_controller.dart';
@@ -276,9 +277,9 @@ class _ItemTile extends StatelessWidget {
     return Card(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(12),
           child: Row(
             children: [
               SizedBox(
@@ -289,7 +290,7 @@ class _ItemTile extends StatelessWidget {
                   child: _ItemImage(path: item.imagePath),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,16 +302,24 @@ class _ItemTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
+                    const SizedBox(height: 4),
                     Text(
                       '${strings.catalogStock}: ${item.stockQuantity} ${item.unit}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
                     ),
+                    const SizedBox(height: 4),
                     Text(
                       '${AppFormat.rupees(item.rateRupees)} / '
                       '${item.pricingMode == 'per_day' ? strings.catalogPerDay : strings.catalogPerEvent}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     if (!item.isActive)
                       Text(
@@ -322,7 +331,7 @@ class _ItemTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right),
+              const Icon(Icons.chevron_right, size: 20, color: AppColors.muted),
             ],
           ),
         ),

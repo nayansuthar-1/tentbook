@@ -270,6 +270,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ? null
               : TentBottomNavigation(
                   labels: labels,
+                  icons: _icons,
                   selectedIndex: _selectedIndex,
                   onSelected: _select,
                 ),

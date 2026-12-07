@@ -16,13 +16,13 @@ class MorePanel extends ConsumerWidget {
     final staff = ref.watch(staffSessionProvider);
     final owner = !staff.configured || staff.current?.role == 'owner';
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
       children: [
         Text(strings.more, style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -45,13 +45,13 @@ class MorePanel extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        if (owner)
+        const SizedBox(height: 8),
+        if (owner) ...[
           Card(
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 10,
+                horizontal: 18,
+                vertical: 8,
               ),
               leading: const Icon(
                 Icons.storefront_outlined,
@@ -62,13 +62,12 @@ class MorePanel extends ConsumerWidget {
               onTap: () => context.go('/profile'),
             ),
           ),
-        const SizedBox(height: 14),
-        if (owner)
+          const SizedBox(height: 8),
           Card(
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 10,
+                horizontal: 18,
+                vertical: 8,
               ),
               leading: const Icon(Icons.sync_rounded, color: AppColors.orange),
               title: Text(strings.syncAndBackup),
@@ -76,13 +75,12 @@ class MorePanel extends ConsumerWidget {
               onTap: () => context.go('/sync'),
             ),
           ),
-        const SizedBox(height: 14),
-        if (owner)
+          const SizedBox(height: 8),
           Card(
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 10,
+                horizontal: 18,
+                vertical: 8,
               ),
               leading: const Icon(
                 Icons.verified_user_outlined,
@@ -93,24 +91,30 @@ class MorePanel extends ConsumerWidget {
               onTap: () => context.go('/activate'),
             ),
           ),
-        const SizedBox(height: 14),
-        if (staff.current != null)
+          const SizedBox(height: 8),
+        ],
+        if (staff.current != null) ...[
           Card(
             child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 8,
+              ),
               leading: const Icon(Icons.account_circle_outlined),
               title: Text(staff.current!.name),
               subtitle: Text(staff.current!.role),
-              trailing: TextButton.icon(
+              trailing: IconButton(
+                tooltip: strings.staffSignOut,
                 onPressed: () {
                   ref.read(staffSessionProvider.notifier).logout();
                   context.go('/');
                 },
                 icon: const Icon(Icons.logout),
-                label: Text(strings.staffSignOut),
               ),
             ),
           ),
-        const SizedBox(height: 14),
+          const SizedBox(height: 8),
+        ],
         LayoutBuilder(
           builder: (context, constraints) {
             final reports = _MoreTile(
@@ -125,13 +129,13 @@ class MorePanel extends ConsumerWidget {
             );
             if (constraints.maxWidth < 560) {
               return Column(
-                children: [reports, const SizedBox(height: 14), staff],
+                children: [reports, const SizedBox(height: 8), staff],
               );
             }
             return Row(
               children: [
                 Expanded(child: reports),
-                const SizedBox(width: 14),
+                const SizedBox(width: 8),
                 Expanded(child: staff),
               ],
             );
@@ -156,14 +160,14 @@ class _MoreTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     child: InkWell(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(18),
         child: Row(
           children: [
-            Icon(icon, size: 28, color: AppColors.orange),
-            const SizedBox(width: 14),
+            Icon(icon, size: 24, color: AppColors.orange),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 title,
