@@ -2,6 +2,8 @@
 
 TentBook has three deployable parts: the Node API, the business Flutter app (Android and web), and the seller Flutter web console. Build the clients only after an HTTPS API is available and PostgreSQL migrations 001–016 have run. The API needs a direct or session-mode Supabase PostgreSQL connection; transaction pooling is unsuitable for its tenant role switching.
 
+The separate [iOS guide](ios.md) covers the new Runner project, macOS simulator build, Apple signing and device QA. iOS binary validation is pending.
+
 ## Build and signing
 
 The Android application ID is `com.nayansuthar.tentbook`. This differs from the earlier debug ID `com.example.tentbook_app`, so Android installs it as a separate app. Before replacing the old debug app, export a backup from **More → Sync and backup**. Restore only after activating the new app for the same shop; the seller may need to unbind the old device. Keep the old install until data and pending changes have been checked.

@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import '../../core/platform/app_platform.dart';
 import '../staff/staff_auth.dart';
 
 import '../profile/business_profile.dart';
@@ -285,8 +285,8 @@ class HttpLicenseGateway implements LicenseGateway {
     'licenseKey': key,
     'phone': phone,
     'deviceId': deviceId,
-    'platform': kIsWeb ? 'web' : 'android',
-    'deviceLabel': kIsWeb ? 'Web browser' : 'Android device',
+    'platform': AppPlatform.apiName,
+    'deviceLabel': AppPlatform.deviceLabel,
     'appVersion': (await PackageInfo.fromPlatform()).version,
   };
 

@@ -59,3 +59,15 @@ foreach ($client in @('app', 'admin')) {
         Save-Icon $size (Join-Path $web "icons/Icon-maskable-$size.png")
     }
 }
+
+$iosIcons = Join-Path $workspace 'app/ios/Runner/Assets.xcassets/AppIcon.appiconset'
+if (Test-Path -LiteralPath (Join-Path $iosIcons 'Contents.json')) {
+    $manifest = Get-Content -LiteralPath (Join-Path $iosIcons 'Contents.json') -Raw | ConvertFrom-Json
+    foreach ($entry in $manifest.images) {
+        if (-not $entry.filename) { continue }
+        $points = [double]($entry.size.Split('x')[0])
+        $scale = [double]($entry.scale.TrimEnd('x'))
+        $pixels = [int][Math]::Round($points * $scale)
+        Save-Icon $pixels (Join-Path $iosIcons $entry.filename)
+    }
+}

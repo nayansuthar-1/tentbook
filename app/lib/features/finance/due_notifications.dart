@@ -26,8 +26,13 @@ class DueNotifications {
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
 
+  bool get _supported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
   Future<void> clear() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    if (!_supported) return;
     await _plugin.cancelAll();
   }
 
@@ -40,7 +45,7 @@ class DueNotifications {
   }
 
   Future<void> refresh(String shopId, AppLocalizations strings) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    if (!_supported) return;
     final today = DateTime.now();
     final bookings =
         await (database.select(database.localBookings)
@@ -71,16 +76,27 @@ class DueNotifications {
       await _plugin.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          iOS: DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestSoundPermission: false,
+            requestBadgePermission: false,
+          ),
         ),
       );
       _initialized = true;
     }
     if (due.isNotEmpty) {
-      final allowed = await _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.requestNotificationsPermission();
+      final allowed = defaultTargetPlatform == TargetPlatform.iOS
+          ? await _plugin
+                .resolvePlatformSpecificImplementation<
+                  IOSFlutterLocalNotificationsPlugin
+                >()
+                ?.requestPermissions(alert: true, sound: true)
+          : await _plugin
+                .resolvePlatformSpecificImplementation<
+                  AndroidFlutterLocalNotificationsPlugin
+                >()
+                ?.requestNotificationsPermission();
       if (allowed == false) return;
     }
     timezone_data.initializeTimeZones();
@@ -100,6 +116,7 @@ class DueNotifications {
             channelDescription:
                 'Reminders one day before a booking balance is due',
           ),
+          iOS: DarwinNotificationDetails(),
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );

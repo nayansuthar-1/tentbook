@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "TentBook";
+"NSCameraUsageDescription" = "Use the camera to add item, dispatch, and shop photos.";
+"NSPhotoLibraryUsageDescription" = "Choose photos for items, bookings, and the shop profile.";

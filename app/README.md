@@ -1,6 +1,6 @@
 # TentBook app
 
-Flutter business app targeting Android and responsive web now, with iOS planned later. The app uses the user-provided PDF as a changeable visual reference. The app supports English and Hindi, with language choice saved locally. Bookings, inventory, dispatch, returns and finance work offline and sync when connected.
+Flutter business app for Android and responsive web, with an iOS project awaiting Mac build validation. The app uses the user-provided PDF as a changeable visual reference. The app supports English and Hindi, with language choice saved locally. Bookings, inventory, dispatch, returns and finance work offline and sync when connected. The iOS project and Mac-only build/device steps are in [the iOS guide](../docs/ios.md).
 
 After license verification, the app fetches seller announcements, minimum-version policy and master catalog updates. Announcements remain cached for offline reading. New catalog entries get a shop item copy; existing shop rates, stock and booking snapshots stay as the shop set them. A seller archive removes the item from future seeds while retaining existing shop records. When an administrator raises the minimum app version, license checks show the configured update message and pause editing until the app is updated.
 

@@ -1,10 +1,12 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tentbook_app/core/database/app_database.dart';
 import 'package:tentbook_app/core/widgets/tent_widgets.dart';
 import 'package:tentbook_app/core/localization/locale_controller.dart';
+import 'package:tentbook_app/core/platform/app_platform.dart';
 import 'package:tentbook_app/features/onboarding/license_controller.dart';
 import 'package:tentbook_app/features/profile/business_profile.dart';
 import 'package:tentbook_app/features/staff/staff_session.dart';
@@ -63,6 +65,19 @@ class _MemoryStaffCache implements StaffCache {
 }
 
 void main() {
+  test('native API metadata distinguishes iOS from Android', () {
+    try {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      expect(AppPlatform.apiName, 'ios');
+      expect(AppPlatform.deviceLabel, 'iPhone or iPad');
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(AppPlatform.apiName, 'android');
+      expect(AppPlatform.deviceLabel, 'Android device');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   test('local schema opens and creates catalog table', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);

@@ -77,7 +77,12 @@ test('license lifecycle, activation, device transfer and seller ledger',
       assert.equal((await request(`${licensesPath}/${licenseId}/devices/${deviceId}/unbind`, 'POST', undefined, supportToken)).status, 403);
       assert.equal((await request(`${licensesPath}/${licenseId}/devices/${deviceId}/unbind`, 'POST', undefined, superToken)).status, 204);
       assert.equal((await check(activation)).body.reason, 'device_not_bound');
-      assert.equal((await activate({ ...activation, deviceId: 'device-two-123' })).body.valid, true);
+      const iosActivation = { ...activation, deviceId: 'device-two-123',
+        platform: 'ios', deviceLabel: 'Owner iPhone' };
+      assert.equal((await activate(iosActivation)).body.valid, true);
+      assert.equal((await check(iosActivation)).body.valid, true);
+      assert.equal((await check({ ...iosActivation, platform: 'android' })).body.reason,
+        'device_mismatch');
       const regenerated = await request(`${licensesPath}/${licenseId}/regenerate`, 'POST', undefined, superToken);
       assert.equal(regenerated.status, 200);
       assert.notEqual(regenerated.body.licenseKey, key);

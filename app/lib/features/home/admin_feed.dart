@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/platform/app_platform.dart';
 import '../items/catalog_repository.dart';
 
 class AppAnnouncement {
@@ -105,7 +105,7 @@ class AdminFeedController extends Notifier<AdminFeedState> {
       );
       final response = await dio.get<Map<String, dynamic>>(
         '/v1/app/admin-feed',
-        queryParameters: {'platform': kIsWeb ? 'web' : 'android'},
+        queryParameters: {'platform': AppPlatform.apiName},
         options: Options(
           headers: {'Authorization': 'License $key', 'X-Device-ID': deviceId},
         ),
