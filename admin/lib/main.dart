@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'core/admin_strings.dart';
@@ -6,7 +7,16 @@ import 'data/admin_api.dart';
 import 'features/auth/admin_login_screen.dart';
 import 'features/shell/admin_workspace_screen.dart';
 
-void main() => runApp(const TentBookAdminApp());
+void main() {
+  const apiUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:3000',
+  );
+  if (kReleaseMode && Uri.tryParse(apiUrl)?.scheme != 'https') {
+    throw StateError('Release builds require an HTTPS API_BASE_URL.');
+  }
+  runApp(const TentBookAdminApp());
+}
 
 class TentBookAdminApp extends StatefulWidget {
   const TentBookAdminApp({super.key, this.repository});

@@ -3,8 +3,8 @@
     "short_name": "Console",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F4F7F5",
-    "theme_color": "#087F70",
+    "background_color": "#FAF7F2",
+    "theme_color": "#D9480F",
     "description": "Manage TentBook customers and licenses.",
     "prefer_related_applications": false,
     "icons": [

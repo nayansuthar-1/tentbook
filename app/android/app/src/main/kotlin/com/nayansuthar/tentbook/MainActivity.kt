@@ -1,4 +1,4 @@
-package com.example.tentbook_app
+package com.nayansuthar.tentbook
 
 import io.flutter.embedding.android.FlutterActivity
 

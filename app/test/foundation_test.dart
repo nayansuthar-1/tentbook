@@ -98,6 +98,7 @@ void main() {
     );
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 740);
     await tester.pumpWidget(
@@ -153,6 +154,12 @@ void main() {
     await tester.tap(find.text('होम').first);
     await tester.pumpAndSettle();
     expect(find.text('आज भेजना है'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    tester.view.physicalSize = const Size(390, 844);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    await tester.pumpAndSettle();
+    expect(find.byType(TentBottomNavigation), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

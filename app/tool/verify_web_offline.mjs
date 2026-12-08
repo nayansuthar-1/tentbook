@@ -128,7 +128,7 @@ try {
     await untilConsole('DRIFT_PROBE_CREATED');
   }
   await until("navigator.serviceWorker.controller !== null");
-  const shellCached = await until(`caches.open('tentbook-app-shell-v1')
+  const shellCached = await until(`caches.open('tentbook-app-shell-v2')
     .then(cache => cache.match('./main.dart.js')).then(Boolean)`);
   if (!shellCached) throw new Error('Web shell was not cached');
   await evaluate(`new Promise((accept, reject) => {

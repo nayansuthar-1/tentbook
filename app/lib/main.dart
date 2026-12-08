@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,13 @@ import 'features/reports/reports_screen.dart';
 import 'l10n/generated/app_localizations.dart';
 
 Future<void> main() async {
+  const apiUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:3000',
+  );
+  if (kReleaseMode && Uri.tryParse(apiUrl)?.scheme != 'https') {
+    throw StateError('Release builds require an HTTPS API_BASE_URL.');
+  }
   WidgetsFlutterBinding.ensureInitialized();
   final store = PreferencesLocaleStore();
   final initialLanguage = await loadInitialLanguage(store);

@@ -1,5 +1,7 @@
 # Local setup
 
+For release signing, HTTPS hosting, build commands and the final device/browser QA matrix, see [Release readiness](release.md).
+
 Requirements: Node.js 20+, npm, Flutter SDK with Android and web tooling. The API needs a development PostgreSQL database (Supabase Postgres in deployment).
 
 ```powershell
